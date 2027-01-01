@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -251,8 +251,8 @@
             <div>
               <div class="field-label"><label for="alnModelSel">Encoder Model</label></div>
               <select id="alnModelSel" class="select">
-                <option value="minilm" selected>MiniLM-L12-v2 (Bi-Enc.)</option>
-                <option value="mbert">mBERT (Mean Pool · API)</option>
+                <option value="minilm" selected>MiniLM-L12-v2</option>
+                <option value="mbert">mBERT (Mean Pool)</option>
               </select>
             </div>
             <div>
@@ -628,9 +628,9 @@ POST /api/align/export/csv # Download aligned bilingual pairs as UTF-8 BOM CSV</
     <span>Private corpora remain local · <a href="/docs" target="_blank" rel="noopener">OpenAPI Docs</a></span>
   </footer>
 
-  <script src="./client_engine.js"></script>
-  <script src="./pyodide_bridge.js"></script>
-  <script src="./alignment_engine.js"></script>
-  <script src="./app.js"></script>
+  <script src="./client_engine.js?v=3"></script>
+  <script src="./pyodide_bridge.js?v=3"></script>
+  <script src="./alignment_engine.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

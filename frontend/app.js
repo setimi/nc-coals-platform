@@ -870,7 +870,7 @@
 
     // 2. GitHub Pages Static Mode (instant JS engine + optional Pyodide & Transformers.js MiniLM)
     try {
-      const res = await fetch('./static_data.json');
+      const res = await fetch('./static_data.json?v=3');
       const staticData = await res.json();
       state.presets = staticData.presets;
       state.benchmarks = staticData.benchmarks;
