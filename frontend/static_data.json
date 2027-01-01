@@ -1,0 +1,877 @@
+{
+  "presets": {
+    "demo_texts": {
+      "fr": "Le patrimoine culturel de l'Algérie réunit le patrimoine matériel et le patrimoine culturel immatériel transmis entre les générations. La sauvegarde du patrimoine culturel et la protection du patrimoine mondial s'appuient sur la convention pour la sauvegarde du patrimoine et la liste représentative du patrimoine culturel immatériel.\nLes sites archéologiques et les monuments historiques témoignent d'une architecture traditionnelle et de savoirs traditionnels riches. La Casbah d'Alger, Timgad, Djemila et la vallée du M'zab constituent des sites classés au patrimoine mondial. La conservation du patrimoine architectural et la préservation du patrimoine écrit incluent les manuscrits anciens et les archives nationales.\nLes traditions populaires et les coutumes locales s'expriment à travers la musique algérienne, les rites ancestraux, l'artisanat traditionnel et le costume traditionnel. La musique chaâbi, le malouf, l'ahallil et les danses traditionnelles font partie du patrimoine culturel immatériel. Les savoirs traditionnels liés à la poterie, au tissage, à la broderie et au travail du cuivre illustrent un patrimoine artisanal vivant.\nL'architecture traditionnelle du Sud et les ksour sahariens montrent une adaptation remarquable au climat. La restauration des monuments historiques, la conservation des sites archéologiques et la protection du patrimoine industriel renforcent la transmission culturelle. Les musées nationaux assurent la préservation du patrimoine écrit et des œuvres d'art.\nPortail catégorie édition thème : cet article désigne un ensemble général et vise à présenter une liste. Il inclut des éléments qui appartiennent à une catégorie culturelle. L'approche archéologique et historique reste importante pour la sauvegarde du patrimoine culturel.",
+      "ar": "يشمل التراث الثقافي في الجزائر التراث المادي والتراث الثقافي غير المادي والموروث الشعبي الذي تتوارثه الأجيال. تعتمد حماية التراث العالمي واتفاقية حماية التراث على الحفاظ على التراث وصون المواقع الأثرية والمعالم التاريخية المدرجة ضمن قائمة التراث العالمي وقائمة مواقع التراث العالمي.\nتضم المواقع الأثرية والمعالم التاريخية في الجزائر روائع العمارة التقليدية والزخارف المعمارية الأصيلة، مثل قصبة الجزائر وتيمقاد وجميلة ووادي ميزاب. يهتم الباحثون في الأنثروبولوجيا بدراسة العادات والتقاليد والطقوس الاجتماعية وتفسير التراث وحماية التراث الثقافي المادي واللامادي.\nتعكس العادات والتقاليد الشعبية تنوع الثقافة الجزائرية في الموسيقى التقليدية والحرف اليدوية والأزياء التقليدية وفنون الطهي. وتبرز الموسيقى الأندلسية والمالوف والشعبي وأهليل قورارة كعناصر بارزة في التراث الثقافي غير المادي. كما يحفظ الحرفيون زخارف النحاس والفخار والنسيج والتطريز بوصفها من كنوز الموروث الثقافي.\nيؤدي الحفاظ على التراث المكتوب وكتب التراث والمخطوطات القديمة دورا أساسيا في صون الذاكرة الجماعية. وتعمل المتاحف والمؤسسات الثقافية على حماية التراث المعماري وترميم المعالم التاريخية وتعزيز الوعي بأهمية اتفاقية حماية التراث العالمي وتفسير التراث للأجيال القادمة.\nبوابة ثقافة وتاريخ : يعتبر هذا الموضوع عاماً ويمثل مدخلاً تعريفياً. تعتبر هذه الصفحة مجرد تصنيف يضم شيء آخر بأنه عنصر ثقافي أو تاريخي شامل. كما يمثل الموروث مجالاً واسعاً للدراسة في علم الإنسان والأنثروبولوجيا."
+    },
+    "seeds": {
+      "fr": {
+        "positive": [
+          "patrimoine",
+          "culture",
+          "traditions",
+          "coutumes",
+          "archéologie",
+          "architecture",
+          "monuments",
+          "sauvegarde",
+          "immatériel",
+          "conservation",
+          "préservation",
+          "rites",
+          "savoirs"
+        ],
+        "negative": [
+          "portail",
+          "édition",
+          "thème",
+          "catégorie",
+          "désigne",
+          "inclut",
+          "appartiennent",
+          "vise"
+        ]
+      },
+      "ar": {
+        "positive": [
+          "التراث",
+          "تراث",
+          "الثقافة",
+          "ثقافة",
+          "الآثار",
+          "المعالم",
+          "معالم",
+          "العادات",
+          "عادات",
+          "وتقاليد",
+          "الموروث",
+          "زخارف",
+          "المواقع",
+          "اتفاقية",
+          "الأنثروبولوجيا",
+          "حماية",
+          "الحفاظ"
+        ],
+        "negative": [
+          "بوابة",
+          "يعتبر",
+          "تعتبر",
+          "يمثل",
+          "بأنه",
+          "شيء",
+          "آخر"
+        ]
+      }
+    },
+    "steps": {
+      "0a": {
+        "label": "Step 0a · Legacy Standalone COALS",
+        "description": "Baseline COALS without orthographic unification, contrastive seeds, cohesion, POS gating, dual-stream counting, or C-value fusion.",
+        "unified_ar": false,
+        "use_contrastive": false,
+        "use_cohesion": false,
+        "use_gate": false,
+        "use_dual_stream": false,
+        "use_cvalue": false,
+        "max_ngram": 3
+      },
+      "1": {
+        "label": "Step 1 · + Unified Orthography",
+        "description": "Harmonizes Arabic taa marbuta (ة→ه) and hamza forms (ئ→ي, ؤ→و) to eliminate lookup attrition.",
+        "unified_ar": true,
+        "use_contrastive": false,
+        "use_cohesion": false,
+        "use_gate": false,
+        "use_dual_stream": false,
+        "use_cvalue": false,
+        "max_ngram": 4
+      },
+      "2": {
+        "label": "Step 2 · + Contrastive Seeds & Cohesion",
+        "description": "Adds contrastive prototype scoring (S⁺ − β·S⁻) and pre-SVD intra-phrase correlation cohesion Aᵢⱼ.",
+        "unified_ar": true,
+        "use_contrastive": true,
+        "use_cohesion": true,
+        "use_gate": false,
+        "use_dual_stream": false,
+        "use_cvalue": false,
+        "max_ngram": 4
+      },
+      "3": {
+        "label": "Step 3 · + Morphosyntactic Gate",
+        "description": "Applies Gate_POS penalty (0.15) to Wikipedia metadata, definitional verbs, bare adjectives, and fragments.",
+        "unified_ar": true,
+        "use_contrastive": true,
+        "use_cohesion": true,
+        "use_gate": true,
+        "use_dual_stream": false,
+        "use_cvalue": false,
+        "max_ngram": 4
+      },
+      "4a": {
+        "label": "Step 4a · + Dual-Stream Phrase-COALS",
+        "description": "Recovers stop-word-gapped multiword expressions using max(f_raw, f_clean) without C-value fusion.",
+        "unified_ar": true,
+        "use_contrastive": true,
+        "use_cohesion": true,
+        "use_gate": true,
+        "use_dual_stream": true,
+        "use_cvalue": false,
+        "max_ngram": 4
+      },
+      "4b": {
+        "label": "Step 4b · Final NC-COALS (Full Pipeline)",
+        "description": "Full framework combining PhraseCOALS and nested CValue_dual via rank-percentile fusion and POS gating.",
+        "unified_ar": true,
+        "use_contrastive": true,
+        "use_cohesion": true,
+        "use_gate": true,
+        "use_dual_stream": true,
+        "use_cvalue": true,
+        "max_ngram": 4
+      }
+    },
+    "optimal_params": {
+      "ar": {
+        "vocab_cap": 5000,
+        "window": 2,
+        "svd_dim": 100
+      },
+      "fr": {
+        "vocab_cap": 10000,
+        "window": 2,
+        "svd_dim": 50
+      },
+      "beta": 0.55,
+      "gamma": 0.35,
+      "alpha": 0.4,
+      "gate_penalty": 0.15,
+      "alignment_model": "paraphrase-multilingual-MiniLM-L12-v2",
+      "alignment_baseline": "bert-base-multilingual-cased",
+      "bootstrap_resamples": 3000
+    }
+  },
+  "benchmarks": {
+    "meta": {
+      "title": "A Hybrid Distributional–Neural Framework for Bilingual Terminology Extraction",
+      "authors": [
+        "Setha Imene",
+        "Aliane Hassina"
+      ],
+      "affiliation": "CERIST, Algiers, Algeria",
+      "corpus": {
+        "ar_raw_tokens": 290655,
+        "ar_alpha_tokens": 190249,
+        "ar_lines": 8164,
+        "ar_vocab_p0": 39463,
+        "ar_vocab_p1": 37181,
+        "ar_candidates": 420,
+        "ar_gold_pos": 54,
+        "fr_raw_tokens": 530743,
+        "fr_alpha_tokens": 505233,
+        "fr_lines": 17832,
+        "fr_vocab_p0": 47108,
+        "fr_vocab_p1": 41419,
+        "fr_candidates": 323,
+        "fr_gold_pos": 93,
+        "bilingual_pairs": 55,
+        "bilingual_pos": 48,
+        "bilingual_neg": 7
+      },
+      "optimal_params": {
+        "ar": {
+          "vocab_cap": 5000,
+          "window": 2,
+          "svd_dim": 100
+        },
+        "fr": {
+          "vocab_cap": 10000,
+          "window": 2,
+          "svd_dim": 50
+        },
+        "beta": 0.55,
+        "gamma": 0.35,
+        "alpha": 0.4,
+        "gate_penalty": 0.15,
+        "alignment_model": "paraphrase-multilingual-MiniLM-L12-v2",
+        "alignment_baseline": "bert-base-multilingual-cased",
+        "bootstrap_resamples": 3000
+      }
+    },
+    "ablation_t13": {
+      "ar": [
+        {
+          "step": "Step 0a",
+          "label": "Legacy Standalone COALS (T4/T7)",
+          "p10": 20.0,
+          "tp10": 2,
+          "p25": 12.0,
+          "tp25": 3,
+          "p50": 18.0,
+          "tp50": 9,
+          "r50": 16.67,
+          "f150": 17.31
+        },
+        {
+          "step": "Step 0b",
+          "label": "Legacy Unharmonized Hybrid (T5)",
+          "p10": 60.0,
+          "tp10": 6,
+          "p25": 68.0,
+          "tp25": 17,
+          "p50": 38.0,
+          "tp50": 19,
+          "r50": 35.19,
+          "f150": 36.54
+        },
+        {
+          "step": "Step 1",
+          "label": "+ Unified Orthographic Normalization",
+          "p10": 60.0,
+          "tp10": 6,
+          "p25": 52.0,
+          "tp25": 13,
+          "p50": 52.0,
+          "tp50": 26,
+          "r50": 48.15,
+          "f150": 50.0
+        },
+        {
+          "step": "Step 2",
+          "label": "+ Contrastive Centroids & Cohesion A_ij",
+          "p10": 90.0,
+          "tp10": 9,
+          "p25": 72.0,
+          "tp25": 18,
+          "p50": 60.0,
+          "tp50": 30,
+          "r50": 55.56,
+          "f150": 57.69
+        },
+        {
+          "step": "Step 3",
+          "label": "+ Morphosyntactic Gate (Gate_POS)",
+          "p10": 100.0,
+          "tp10": 10,
+          "p25": 92.0,
+          "tp25": 23,
+          "p50": 74.0,
+          "tp50": 37,
+          "r50": 68.52,
+          "f150": 71.15
+        },
+        {
+          "step": "Step 4a",
+          "label": "+ Dual-Stream Gapped MWEs (Phrase-COALS)",
+          "p10": 90.0,
+          "tp10": 9,
+          "p25": 92.0,
+          "tp25": 23,
+          "p50": 80.0,
+          "tp50": 40,
+          "r50": 74.07,
+          "f150": 76.92
+        },
+        {
+          "step": "Step 4b",
+          "label": "Final NC-COALS (Dual-Stream + CValue_dual)",
+          "p10": 100.0,
+          "tp10": 10,
+          "p25": 100.0,
+          "tp25": 25,
+          "p50": 78.0,
+          "tp50": 39,
+          "r50": 72.22,
+          "f150": 75.0,
+          "highlight": true
+        }
+      ],
+      "fr": [
+        {
+          "step": "Step 0a",
+          "label": "Legacy Standalone COALS (T4/T7)",
+          "p10": 70.0,
+          "tp10": 7,
+          "p25": 40.0,
+          "tp25": 10,
+          "p50": 36.0,
+          "tp50": 18,
+          "r50": 19.35,
+          "f150": 25.17
+        },
+        {
+          "step": "Step 0b",
+          "label": "Legacy Unharmonized Hybrid (T5)",
+          "p10": 70.0,
+          "tp10": 7,
+          "p25": 76.0,
+          "tp25": 19,
+          "p50": 60.0,
+          "tp50": 30,
+          "r50": 32.26,
+          "f150": 41.96
+        },
+        {
+          "step": "Step 1",
+          "label": "+ Unified Orthographic Normalization",
+          "p10": 70.0,
+          "tp10": 7,
+          "p25": 56.0,
+          "tp25": 14,
+          "p50": 62.0,
+          "tp50": 31,
+          "r50": 33.33,
+          "f150": 43.36
+        },
+        {
+          "step": "Step 2",
+          "label": "+ Contrastive Centroids & Cohesion A_ij",
+          "p10": 80.0,
+          "tp10": 8,
+          "p25": 68.0,
+          "tp25": 17,
+          "p50": 62.0,
+          "tp50": 31,
+          "r50": 33.33,
+          "f150": 43.36
+        },
+        {
+          "step": "Step 3",
+          "label": "+ Morphosyntactic Gate (Gate_POS)",
+          "p10": 100.0,
+          "tp10": 10,
+          "p25": 92.0,
+          "tp25": 23,
+          "p50": 90.0,
+          "tp50": 45,
+          "r50": 48.39,
+          "f150": 62.94
+        },
+        {
+          "step": "Step 4a",
+          "label": "+ Dual-Stream Gapped MWEs (Phrase-COALS)",
+          "p10": 90.0,
+          "tp10": 9,
+          "p25": 84.0,
+          "tp25": 21,
+          "p50": 88.0,
+          "tp50": 44,
+          "r50": 47.31,
+          "f150": 61.54
+        },
+        {
+          "step": "Step 4b",
+          "label": "Final NC-COALS (Dual-Stream + CValue_dual)",
+          "p10": 100.0,
+          "tp10": 10,
+          "p25": 100.0,
+          "tp25": 25,
+          "p50": 90.0,
+          "tp50": 45,
+          "r50": 48.39,
+          "f150": 62.94,
+          "highlight": true
+        }
+      ]
+    },
+    "top15_t14": [
+      {
+        "r": 1,
+        "arB": "تراث",
+        "arBs": "Y",
+        "arA": "التراث العالمي",
+        "frB": "culture",
+        "frBs": "Y",
+        "frA": "patrimoine culturel"
+      },
+      {
+        "r": 2,
+        "arB": "ثقافي",
+        "arBs": "N: bare adj",
+        "arA": "مواقع التراث العالمي",
+        "frB": "science et la culture",
+        "frBs": "N",
+        "frA": "patrimoine culturel immatériel"
+      },
+      {
+        "r": 3,
+        "arB": "تعريف",
+        "arBs": "N: meta",
+        "arA": "قائمة مواقع التراث العالمي",
+        "frB": "culture orale",
+        "frBs": "Y",
+        "frA": "patrimoine industriel"
+      },
+      {
+        "r": 4,
+        "arB": "شامل",
+        "arBs": "N: bare adj",
+        "arA": "مواقع التراث",
+        "frB": "culture scientifique",
+        "frBs": "Y",
+        "frA": "sauvegarde du patrimoine culturel"
+      },
+      {
+        "r": 5,
+        "arB": "معالم",
+        "arBs": "Y",
+        "arA": "قائمة التراث العالمي",
+        "frB": "culture populaire",
+        "frBs": "Y",
+        "frA": "patrimoine mondial"
+      },
+      {
+        "r": 6,
+        "arB": "مصطلح",
+        "arBs": "N: meta",
+        "arA": "التراث العالمي الثقافي",
+        "frB": "culture traditionnelle",
+        "frBs": "Y",
+        "frA": "savoirs traditionnels"
+      },
+      {
+        "r": 7,
+        "arB": "مواد",
+        "arBs": "N: generic",
+        "arA": "التراث الثقافي",
+        "frB": "science",
+        "frBs": "N: generic",
+        "frA": "protection du patrimoine"
+      },
+      {
+        "r": 8,
+        "arB": "بأنه",
+        "arBs": "N: particle",
+        "arA": "حماية التراث العالمي",
+        "frB": "Culture et Comm.",
+        "frBs": "Y",
+        "frA": "Liste du patrimoine culturel"
+      },
+      {
+        "r": 9,
+        "arB": "علمي",
+        "arBs": "N: bare adj",
+        "arA": "اتفاقية حماية التراث",
+        "frB": "l'architecture",
+        "frBs": "Y",
+        "frA": "patrimoine architectural"
+      },
+      {
+        "r": 10,
+        "arB": "إنساني",
+        "arBs": "N: bare adj",
+        "arA": "التراث الإسلامي",
+        "frB": "diffusion de la culture",
+        "frBs": "N",
+        "frA": "patrimoine géologique"
+      },
+      {
+        "r": 11,
+        "arB": "تاريخي",
+        "arBs": "N: bare adj",
+        "arA": "لجنة التراث العالمي",
+        "frB": "culture africaine",
+        "frBs": "Y",
+        "frA": "Liste représentative du PCI"
+      },
+      {
+        "r": 12,
+        "arB": "يمثل",
+        "arBs": "N: verb",
+        "arA": "تفسير التراث",
+        "frB": "science culture UNESCO",
+        "frBs": "N",
+        "frA": "patrimoine immatériel"
+      },
+      {
+        "r": 13,
+        "arB": "وعلم الإنسان",
+        "arBs": "N: frag",
+        "arA": "التراث الثقافي المادي",
+        "frB": "culture individuelle",
+        "frBs": "N",
+        "frA": "liste du patrimoine"
+      },
+      {
+        "r": 14,
+        "arB": "الشعب",
+        "arBs": "N: generic",
+        "arA": "المواقع الأثرية",
+        "frB": "archéologique",
+        "frBs": "N: bare adj",
+        "frA": "Convention sauvegarde du PCI"
+      },
+      {
+        "r": 15,
+        "arB": "نوع آخر",
+        "arBs": "N: generic",
+        "arA": "التراث الإنساني",
+        "frB": "culture matérielle",
+        "frBs": "Y",
+        "frA": "Liste du patrimoine mondial"
+      }
+    ],
+    "baselines_t7": {
+      "ar": [
+        {
+          "model": "COALS + C-value (15/85 Tuned)",
+          "tp": 20,
+          "p50": 40.0,
+          "f150": 47.06,
+          "rank": "#1*",
+          "highlight": true
+        },
+        {
+          "model": "Standalone C-value",
+          "tp": 20,
+          "p50": 40.0,
+          "f150": 47.06,
+          "rank": "#1*"
+        },
+        {
+          "model": "COALS + C-value (50/50 Equal)",
+          "tp": 19,
+          "p50": 38.0,
+          "f150": 44.71,
+          "rank": "#3"
+        },
+        {
+          "model": "Standalone COALS",
+          "tp": 9,
+          "p50": 18.0,
+          "f150": 21.18,
+          "rank": "#4"
+        },
+        {
+          "model": "fastText (Subword, 100D)",
+          "tp": 7,
+          "p50": 14.0,
+          "f150": 16.47,
+          "rank": "#5"
+        },
+        {
+          "model": "Word2Vec (Skip-gram, 100D)",
+          "tp": 4,
+          "p50": 8.0,
+          "f150": 9.41,
+          "rank": "#6"
+        },
+        {
+          "model": "TF-IDF Baseline",
+          "tp": 4,
+          "p50": 8.0,
+          "f150": 9.41,
+          "rank": "#6"
+        }
+      ],
+      "fr": [
+        {
+          "model": "COALS + C-value (15/85 Tuned)",
+          "tp": 37,
+          "p50": 74.0,
+          "f150": 52.11,
+          "rank": "#1",
+          "highlight": true
+        },
+        {
+          "model": "Standalone C-value",
+          "tp": 36,
+          "p50": 72.0,
+          "f150": 50.7,
+          "rank": "#2"
+        },
+        {
+          "model": "COALS + C-value (50/50 Equal)",
+          "tp": 33,
+          "p50": 66.0,
+          "f150": 46.48,
+          "rank": "#3"
+        },
+        {
+          "model": "fastText (Subword, 100D)",
+          "tp": 26,
+          "p50": 52.0,
+          "f150": 36.62,
+          "rank": "#4"
+        },
+        {
+          "model": "Standalone COALS",
+          "tp": 18,
+          "p50": 36.0,
+          "f150": 25.35,
+          "rank": "#5"
+        },
+        {
+          "model": "Word2Vec (Skip-gram, 100D)",
+          "tp": 18,
+          "p50": 36.0,
+          "f150": 25.35,
+          "rank": "#5"
+        },
+        {
+          "model": "TF-IDF Baseline",
+          "tp": 8,
+          "p50": 16.0,
+          "f150": 11.27,
+          "rank": "#7"
+        }
+      ]
+    },
+    "stats_t8": [
+      {
+        "lang": "AR",
+        "cmp": "Hybrid (50/50) vs. COALS",
+        "df1": "+23.53%",
+        "ci": "[+5.33%, +41.86%]",
+        "p": "0.0027",
+        "sig": true
+      },
+      {
+        "lang": "AR",
+        "cmp": "Hybrid (15/85) vs. COALS",
+        "df1": "+25.88%",
+        "ci": "[+6.82%, +42.86%]",
+        "p": "0.0037",
+        "sig": true
+      },
+      {
+        "lang": "AR",
+        "cmp": "Hybrid (50/50) vs. fastText",
+        "df1": "+28.24%",
+        "ci": "[+14.12%, +45.65%]",
+        "p": "0.0003",
+        "sig": true
+      },
+      {
+        "lang": "AR",
+        "cmp": "Hybrid (15/85) vs. fastText",
+        "df1": "+30.59%",
+        "ci": "[+16.43%, +45.36%]",
+        "p": "0.0010",
+        "sig": true
+      },
+      {
+        "lang": "AR",
+        "cmp": "Hybrid (50/50) vs. Word2Vec",
+        "df1": "+35.29%",
+        "ci": "[+19.27%, +50.55%]",
+        "p": "0.0003",
+        "sig": true
+      },
+      {
+        "lang": "FR",
+        "cmp": "Hybrid (50/50) vs. COALS",
+        "df1": "+21.13%",
+        "ci": "[+11.11%, +32.35%]",
+        "p": "0.0003",
+        "sig": true
+      },
+      {
+        "lang": "FR",
+        "cmp": "Hybrid (15/85) vs. COALS",
+        "df1": "+26.76%",
+        "ci": "[+16.30%, +37.58%]",
+        "p": "0.0003",
+        "sig": true
+      },
+      {
+        "lang": "FR",
+        "cmp": "Hybrid (50/50) vs. fastText",
+        "df1": "+9.86%",
+        "ci": "[+0.00%, +22.06%]",
+        "p": "0.0763",
+        "sig": false
+      },
+      {
+        "lang": "FR",
+        "cmp": "Hybrid (15/85) vs. fastText",
+        "df1": "+15.49%",
+        "ci": "[+5.84%, +26.95%]",
+        "p": "0.0043",
+        "sig": true
+      }
+    ],
+    "test2_sensitivity": [
+      {
+        "lang": "Arabic",
+        "dim": "32D",
+        "tp50": 6,
+        "p50": "12.00%",
+        "r50": "12.24%",
+        "f1": "12.12%",
+        "ndcg": "0.1173"
+      },
+      {
+        "lang": "Arabic",
+        "dim": "64D",
+        "tp50": 7,
+        "p50": "14.00%",
+        "r50": "14.29%",
+        "f1": "14.14%",
+        "ndcg": "0.1715"
+      },
+      {
+        "lang": "Arabic",
+        "dim": "100D",
+        "tp50": 9,
+        "p50": "18.00%",
+        "r50": "18.37%",
+        "f1": "18.18%",
+        "ndcg": "0.2072"
+      },
+      {
+        "lang": "French",
+        "dim": "32D",
+        "tp50": 8,
+        "p50": "16.00%",
+        "r50": "15.09%",
+        "f1": "15.53%",
+        "ndcg": "0.1940"
+      },
+      {
+        "lang": "French",
+        "dim": "64D",
+        "tp50": 7,
+        "p50": "14.00%",
+        "r50": "13.21%",
+        "f1": "13.59%",
+        "ndcg": "0.1831"
+      },
+      {
+        "lang": "French",
+        "dim": "100D",
+        "tp50": 7,
+        "p50": "14.00%",
+        "r50": "13.21%",
+        "f1": "13.59%",
+        "ndcg": "0.1856"
+      }
+    ],
+    "alignment_t9": [
+      {
+        "set": "Core Verified (Q=7)",
+        "model": "mBERT (Mean Pooling)",
+        "acc1": 0.0,
+        "acc5": 14.29,
+        "acc10": 14.29,
+        "mrr": 0.0565,
+        "note": "Baseline"
+      },
+      {
+        "set": "Core Verified (Q=7)",
+        "model": "Sentence-Transformer MiniLM",
+        "acc1": 57.14,
+        "acc5": 71.43,
+        "acc10": 71.43,
+        "mrr": 0.6458,
+        "note": "Exact p = 0.0313 · MC p = 0.0020",
+        "highlight": true
+      },
+      {
+        "set": "Expanded Gold (Q=15, Unfiltered)",
+        "model": "Sentence-Transformer MiniLM",
+        "acc1": 26.67,
+        "acc5": 53.33,
+        "acc10": 53.33,
+        "mrr": 0.3763,
+        "note": "Before NC-COALS Target Filter"
+      },
+      {
+        "set": "Expanded Gold (Q=15, NC-COALS Filtered)",
+        "model": "Sentence-Transformer MiniLM",
+        "acc1": 33.33,
+        "acc5": 60.0,
+        "acc10": 60.0,
+        "mrr": 0.4467,
+        "note": "+7.04% MRR Gain",
+        "highlight": true
+      }
+    ],
+    "gold_pairs_t16": [
+      {
+        "id": "pair-001",
+        "ar": "تراث",
+        "fr": "patrimoine",
+        "type": "EXACT",
+        "sub": "Core Heritage"
+      },
+      {
+        "id": "pair-002",
+        "ar": "التراث الثقافي",
+        "fr": "patrimoine culturel",
+        "type": "EXACT",
+        "sub": "Core Heritage"
+      },
+      {
+        "id": "pair-003",
+        "ar": "التراث العالمي",
+        "fr": "patrimoine mondial",
+        "type": "EXACT",
+        "sub": "UNESCO World Heritage"
+      },
+      {
+        "id": "pair-004",
+        "ar": "التراث الثقافي المادي",
+        "fr": "patrimoine matériel",
+        "type": "EXACT",
+        "sub": "Tangible Heritage"
+      },
+      {
+        "id": "pair-008",
+        "ar": "حماية التراث",
+        "fr": "protection du patrimoine",
+        "type": "EXACT",
+        "sub": "Conservation & Law"
+      },
+      {
+        "id": "pair-011",
+        "ar": "العادات",
+        "fr": "coutumes",
+        "type": "EXACT",
+        "sub": "Intangible & Folklore"
+      },
+      {
+        "id": "pair-021",
+        "ar": "عادات وتقاليد",
+        "fr": "traditions populaires",
+        "type": "NEAR SYNONYM",
+        "sub": "Intangible & Folklore"
+      },
+      {
+        "id": "pair-024",
+        "ar": "قائمة التراث العالمي",
+        "fr": "Liste du patrimoine mondial",
+        "type": "EXACT",
+        "sub": "UNESCO World Heritage"
+      },
+      {
+        "id": "pair-028",
+        "ar": "الحفاظ على التراث",
+        "fr": "préservation du patrimoine",
+        "type": "EXACT",
+        "sub": "Conservation & Law"
+      },
+      {
+        "id": "pair-033",
+        "ar": "اتفاقية حماية التراث",
+        "fr": "Convention pour la sauvegarde du patrimoine",
+        "type": "EXACT",
+        "sub": "Conservation & Law"
+      },
+      {
+        "id": "pair-036",
+        "ar": "مواقع التراث العالمي",
+        "fr": "sites classés au patrimoine mondial",
+        "type": "EXACT",
+        "sub": "UNESCO World Heritage"
+      },
+      {
+        "id": "pair-053",
+        "ar": "كتب التراث",
+        "fr": "patrimoine écrit",
+        "type": "EXACT",
+        "sub": "Written Heritage"
+      }
+    ]
+  }
+}

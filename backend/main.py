@@ -296,11 +296,5 @@ def export_csv(req: ExtractRequest) -> StreamingResponse:
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
-
-
-@app.get("/")
-def root() -> FileResponse:
-    index_path = FRONTEND_DIR / "index.html"
-    if not index_path.exists():
-        raise HTTPException(status_code=404, detail="Frontend build not found.")
-    return FileResponse(str(index_path))
+    app.mount("/py", StaticFiles(directory=str(BASE_DIR / "backend")), name="py")
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

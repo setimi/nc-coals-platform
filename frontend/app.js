@@ -1,9 +1,14 @@
-/* NC-COALS Extraction Platform — Frontend connected directly to FastAPI Python backend */
+/* NC-COALS Extraction Platform — Smart 3-Tier Engine Controller
+   1. Local FastAPI Backend (/api/*) when running with uvicorn or Docker
+   2. Real In-Browser Python via Pyodide WebAssembly (NumPy/SciPy/sklearn)
+   3. Instant Pure-JS Mirror Engine on GitHub Pages (<100ms startup)
+*/
 (() => {
   'use strict';
 
   const state = {
     lang: 'fr',
+    engine: 'js', // 'fastapi' | 'pyodide' | 'js'
     presets: null,
     benchmarks: null,
     lastResult: null,
@@ -34,7 +39,7 @@
     });
   });
 
-  /* ---------- Helpers ---------- */
+  /* ---------- Config & Sliders ---------- */
   const parseSeeds = (s) => s.split(/[,،;\n]+/).map((x) => x.trim()).filter(Boolean);
 
   function readConfig() {
@@ -73,7 +78,14 @@
   }
   ['alphaIn', 'betaIn', 'gammaIn', 'gatePenIn'].forEach((id) => $(id).addEventListener('input', syncSliderLabels));
 
-  /* ---------- Load Language Preset ---------- */
+  /* ---------- Engine Label ---------- */
+  function engineLabel() {
+    if (state.engine === 'fastapi') return 'Python FastAPI';
+    if (state.engine === 'pyodide') return 'Python WASM (SciPy/sklearn)';
+    return 'Browser Engine';
+  }
+
+  /* ---------- Language & Step Presets ---------- */
   function setLanguage(lang, autoRun = true) {
     state.lang = lang;
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
@@ -97,7 +109,6 @@
   }
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLanguage(b.dataset.lang, true)));
 
-  /* ---------- Step Preset Buttons ---------- */
   document.querySelectorAll('[data-step]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.step;
@@ -119,16 +130,24 @@
   async function runExtraction() {
     const btn = $('runBtn');
     btn.disabled = true;
-    $('statusBar').textContent = 'Running Python NC-COALS pipeline…';
+    const cfg = readConfig();
+    $('statusBar').textContent = `Running ${engineLabel()}…`;
     try {
-      const res = await fetch('/api/extract', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(readConfig()),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      renderExtractionResult(data);
+      let data;
+      if (state.engine === 'fastapi') {
+        const res = await fetch('./api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cfg),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      } else if (state.engine === 'pyodide') {
+        data = window.NCCoalsPyodide.extract(cfg);
+      } else {
+        data = window.NCCoalsClient.extract(cfg);
+      }
+      renderExtractionResult(data, engineLabel());
     } catch (err) {
       $('statusBar').textContent = `Error: ${err.message}`;
     } finally {
@@ -136,7 +155,7 @@
     }
   }
 
-  function renderExtractionResult(data, sourceLabel = 'Python engine') {
+  function renderExtractionResult(data, sourceLabel) {
     state.lastResult = data;
     state.lastPlot = data.plot_points || [];
     const s = data.stats;
@@ -186,40 +205,56 @@
   $('runBtn').addEventListener('click', runExtraction);
   $('filterIn').addEventListener('input', renderResultsTable);
 
-  /* ---------- Upload .txt File Directly to FastAPI ---------- */
+  /* ---------- Upload .txt Corpus ---------- */
   $('corpusFile').addEventListener('change', async (ev) => {
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
-    $('statusBar').textContent = `Uploading "${file.name}" to local Python backend (in memory)…`;
-    const fd = new FormData();
-    const cfg = readConfig();
-    fd.append('file', file);
-    Object.entries(cfg).forEach(([k, v]) => {
-      if (k === 'text' || k === 'positive_seeds' || k === 'negative_seeds' || k === 'svd_n_iter' || k === 'random_state') return;
-      fd.append(k, String(v));
-    });
-    try {
-      const res = await fetch('/api/extract/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      renderExtractionResult(data, `Uploaded "${file.name}"`);
-    } catch (err) {
-      $('statusBar').textContent = `Upload error: ${err.message}`;
-    } finally {
-      ev.target.value = '';
+    if (state.engine === 'fastapi') {
+      $('statusBar').textContent = `Uploading "${file.name}" to FastAPI (in memory)…`;
+      const fd = new FormData();
+      const cfg = readConfig();
+      fd.append('file', file);
+      Object.entries(cfg).forEach(([k, v]) => {
+        if (k === 'text' || k === 'positive_seeds' || k === 'negative_seeds' || k === 'svd_n_iter' || k === 'random_state') return;
+        fd.append(k, String(v));
+      });
+      try {
+        const res = await fetch('./api/extract/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        renderExtractionResult(data, `Uploaded "${file.name}"`);
+      } catch (err) {
+        $('statusBar').textContent = `Upload error: ${err.message}`;
+      } finally {
+        ev.target.value = '';
+      }
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => {
+        $('corpusText').value = String(reader.result || '').slice(0, 200000);
+        ev.target.value = '';
+        runExtraction();
+      };
+      reader.readAsText(file, 'UTF-8');
     }
   });
 
   /* ---------- Exports ---------- */
   $('exportCsvBtn').addEventListener('click', async () => {
     try {
-      const res = await fetch('/api/export/csv', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(readConfig()),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
+      let blob;
+      if (state.engine === 'fastapi') {
+        const res = await fetch('./api/export/csv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(readConfig()),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        blob = await res.blob();
+      } else {
+        if (!state.lastResult) return;
+        blob = new Blob([window.NCCoalsClient.toCsv(state.lastResult.candidates)], { type: 'text/csv;charset=utf-8' });
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -242,7 +277,7 @@
     URL.revokeObjectURL(url);
   });
 
-  /* ---------- 2D SVD Canvas with Collision-Free Labels ---------- */
+  /* ---------- 2D SVD Canvas with Halos & Collision Avoidance ---------- */
   function drawSpace(points) {
     const canvas = $('spaceCanvas');
     const tip = $('spaceTip');
@@ -257,6 +292,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const css = getComputedStyle(document.documentElement);
+    const colBg = css.getPropertyValue('--bg').trim() || '#FAF7F5';
     const colAccent = css.getPropertyValue('--accent').trim();
     const colClay = css.getPropertyValue('--clay').trim();
     const colInk = css.getPropertyValue('--ink').trim();
@@ -315,7 +351,7 @@
       const box = { x1: tx - 3, y1: ty - 8, x2: tx + tw + 3, y2: ty + 8 };
       if (!collides(box)) {
         ctx.lineWidth = 3;
-        ctx.strokeStyle = css.getPropertyValue('--bg').trim() || '#FAF7F5';
+        ctx.strokeStyle = colBg;
         ctx.strokeText(item.p.word, tx, ty);
         ctx.fillStyle = item.p.kind === 'pos' ? colAccent : item.p.kind === 'neg' ? '#5c6670' : colInk;
         ctx.fillText(item.p.word, tx, ty);
@@ -347,16 +383,24 @@
 
   /* ---------- Compare Steps ---------- */
   $('runCompareBtn').addEventListener('click', async () => {
-    const payload = { ...readConfig(), step_a: $('cmpStepA').value, step_b: $('cmpStepB').value };
-    $('compareBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:1.2rem;color:var(--ink-muted)">Running comparison in Python…</td></tr>';
+    const cfg = readConfig();
+    const stepA = $('cmpStepA').value, stepB = $('cmpStepB').value;
+    $('compareBody').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:1.2rem;color:var(--ink-muted)">Running comparison via ${engineLabel()}…</td></tr>`;
     try {
-      const res = await fetch('/api/compare', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      let data;
+      if (state.engine === 'fastapi') {
+        const res = await fetch('./api/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...cfg, step_a: stepA, step_b: stepB }),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      } else if (state.engine === 'pyodide') {
+        data = window.NCCoalsPyodide.compare(cfg, stepA, stepB);
+      } else {
+        data = window.NCCoalsClient.compare(cfg, state.presets.steps, stepA, stepB);
+      }
       const dirAttr = state.lang === 'ar' ? ' dir="rtl" class="arabic"' : '';
       $('compareBody').innerHTML = data.deltas.map((d) => {
         let deltaHtml = '<span class="badge b-accent">NEW</span>';
@@ -403,15 +447,23 @@
       return;
     }
     try {
-      const res = await fetch('/api/evaluate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...readConfig(), gold_items: items }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      let data;
+      const cfg = readConfig();
+      if (state.engine === 'fastapi') {
+        const res = await fetch('./api/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...cfg, gold_items: items }),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      } else if (state.engine === 'pyodide') {
+        data = window.NCCoalsPyodide.evaluate(cfg, items);
+      } else {
+        data = window.NCCoalsClient.evaluate(cfg, items);
+      }
       const ev = data.evaluation;
-      $('evalPoolMeta').textContent = `Pool: ${ev.pool.Y} Y · ${ev.pool.N} N · ${ev.pool.U} U excluded · ${ev.pool.scorable_YN} scorable Y/N`;
+      $('evalPoolMeta').textContent = `Pool: ${ev.pool.Y} Y · ${ev.pool.N} N · ${ev.pool.U} U excluded · ${ev.pool.scorable_YN} scorable Y/N (${engineLabel()})`;
       $('evalMetricsBody').innerHTML = ev.metrics.map((m) => `
         <tr>
           <td class="num">@${m.k}</td>
@@ -437,7 +489,7 @@
     }
   });
 
-  /* ---------- Render Paper Benchmarks ---------- */
+  /* ---------- Render Benchmarks ---------- */
   function renderBenchmarks(b) {
     const drawAb = (lang) => {
       document.querySelectorAll('[data-ab-lang]').forEach((x) => x.classList.toggle('active', x.dataset.abLang === lang));
@@ -516,27 +568,67 @@
     `).join('');
   }
 
+  /* ---------- Pyodide One-Click Loader ---------- */
+  $('wasmBtn').addEventListener('click', async () => {
+    const btn = $('wasmBtn');
+    btn.disabled = true;
+    try {
+      await window.NCCoalsPyodide.init((msg) => {
+        btn.textContent = msg;
+        $('statusBar').textContent = msg;
+      });
+      const v = window.NCCoalsPyodide.versions();
+      state.engine = 'pyodide';
+      btn.style.display = 'none';
+      $('engineStatus').innerHTML = `<span class="engine-dot"></span>Python WASM`;
+      $('engineStatus').title = `Real in-browser Python · NumPy ${v.numpy} · SciPy ${v.scipy} · sklearn ${v.sklearn}`;
+      runExtraction();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Run Real Python';
+      $('statusBar').textContent = `Pyodide load error: ${err.message} (staying on instant browser engine).`;
+    }
+  });
+
   /* ---------- Bootstrap ---------- */
   async function init() {
     syncSliderLabels();
+    // 1. Try local FastAPI backend first
     try {
-      const [hRes, pRes, bRes] = await Promise.all([
-        fetch('/api/health'),
-        fetch('/api/presets'),
-        fetch('/api/benchmarks'),
-      ]);
-      const health = await hRes.json();
-      state.presets = await pRes.json();
-      state.benchmarks = await bRes.json();
+      const hRes = await fetch('./api/health', { cache: 'no-store' });
+      if (hRes.ok) {
+        const health = await hRes.json();
+        const [pRes, bRes] = await Promise.all([fetch('./api/presets'), fetch('./api/benchmarks')]);
+        state.presets = await pRes.json();
+        state.benchmarks = await bRes.json();
+        state.engine = 'fastapi';
+        $('engineStatus').innerHTML = `<span class="engine-dot"></span>Python Ready`;
+        $('engineStatus').title = `FastAPI · NumPy ${health.versions.numpy} · SciPy ${health.versions.scipy} · sklearn ${health.versions.sklearn}`;
+        renderBenchmarks(state.benchmarks);
+        setLanguage('fr', true);
+        return;
+      }
+    } catch (_) {
+      // Static hosting (GitHub Pages) — fall through cleanly
+    }
 
-      $('engineStatus').innerHTML = `<span class="engine-dot"></span>Python Ready`;
-      $('engineStatus').title = `Python FastAPI Ready · NumPy ${health.versions.numpy} · SciPy ${health.versions.scipy} · sklearn ${health.versions.sklearn}`;
+    // 2. GitHub Pages Static Mode (instant JS engine + optional Pyodide Real Python)
+    try {
+      const res = await fetch('./static_data.json');
+      const staticData = await res.json();
+      state.presets = staticData.presets;
+      state.benchmarks = staticData.benchmarks;
+      state.engine = 'js';
+      $('docsLink').style.display = 'none';
+      $('wasmBtn').style.display = 'inline-flex';
+      $('engineStatus').innerHTML = `<span class="engine-dot"></span>Live Demo`;
+      $('engineStatus').title = 'Instant client-side engine active — click "Run Real Python" to execute real NumPy/SciPy/sklearn via Pyodide WASM.';
       renderBenchmarks(state.benchmarks);
       setLanguage('fr', true);
     } catch (err) {
       $('engineStatus').classList.add('offline');
-      $('engineStatus').innerHTML = `<span class="engine-dot"></span>Backend Offline`;
-      $('statusBar').textContent = `Could not connect to FastAPI backend: ${err.message}`;
+      $('engineStatus').innerHTML = `<span class="engine-dot"></span>Load Error`;
+      $('statusBar').textContent = `Startup error: ${err.message}`;
     }
   }
   init();

@@ -1,5 +1,7 @@
 # NC-COALS Platform
 
+**Live GitHub Pages Demo:** **https://setimi.github.io/nc-coals-platform/** *(runs instantly in your browser, with a one-click **"Run Real Python"** button powered by Pyodide WebAssembly — `NumPy` + `SciPy` + `scikit-learn` — plus full local FastAPI backend support!)*
+
 **Full-stack Arabic–French Bilingual Terminology Extraction Platform** implementing **Nested Contrastive Phrase-COALS (NC-COALS)** with a **Python FastAPI backend** (`NumPy` + `SciPy` sparse matrices + `scikit-learn` `TruncatedSVD`) and a clean, full-options web interface.
 
 Based on:
