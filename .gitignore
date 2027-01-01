@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Private research datasets & outputs (never commit!)
+data/
+inputs/
+labels/
+outputs/
+analysis/
+baseline64/
+*Wiki_Patrimoine*
+*candidate_labels*
+*candidate_rankings*
+*.env
+.DS_Store
