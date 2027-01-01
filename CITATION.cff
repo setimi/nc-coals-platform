@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+title: "NC-COALS Platform: Nested Contrastive Phrase-COALS for Arabic–French Bilingual Terminology Extraction"
+message: "If you use this software or benchmark suite in your research, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Setha
+    given-names: Imene
+    orcid: "https://orcid.org/0000-0001-7555-5949"
+    affiliation: "CERIST (DRDSI), Algiers, Algeria"
+    email: "isetha@cerist.dz"
+  - family-names: Aliane
+    given-names: Hassina
+    orcid: "https://orcid.org/0000-0003-3317-2741"
+    affiliation: "CERIST (DRDSI), Algiers, Algeria"
+repository-code: "https://github.com/setimi/nc-coals-platform"
+url: "https://setimi.github.io/nc-coals-platform/"
+license: MIT
+version: "1.0.0"
+date-released: "2027-01-01"
+keywords:
+  - arabic-nlp
+  - bilingual-terminology-extraction
+  - coals
+  - terminology-alignment
+  - multilingual-embeddings
+  - cultural-heritage
+  - fast-api
+  - pyodide
+preferred-citation:
+  type: unpublished
+  title: "A Hybrid Distributional–Neural Framework for Bilingual Terminology Extraction"
+  authors:
+    - family-names: Setha
+      given-names: Imene
+      orcid: "https://orcid.org/0000-0001-7555-5949"
+    - family-names: Aliane
+      given-names: Hassina
+      orcid: "https://orcid.org/0000-0003-3317-2741"
+  year: 2026
+  notes: "CERIST (Research Center on Scientific and Technical Information), Algiers, Algeria."
