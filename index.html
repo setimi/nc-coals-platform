@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NC-COALS Platform — Bilingual Terminology Extraction Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238A4552'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='26' fill='%23FAF7F5'%3ENC%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">NC</div>
+        <div>
+          <div class="brand-title">NC-COALS Platform</div>
+          <div class="brand-sub">Arabic–French Terminology Extraction · Python FastAPI + SciPy/SVD</div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" role="tablist" aria-label="Platform views">
+        <button class="nav-pill active" data-view="studio" role="tab" aria-selected="true">Extraction</button>
+        <button class="nav-pill" data-view="alignment" role="tab" aria-selected="false">Alignment</button>
+        <button class="nav-pill" data-view="compare" role="tab" aria-selected="false">Compare</button>
+        <button class="nav-pill" data-view="evaluate" role="tab" aria-selected="false">Evaluate</button>
+        <button class="nav-pill" data-view="benchmarks" role="tab" aria-selected="false">Benchmarks</button>
+        <button class="nav-pill" data-view="api" role="tab" aria-selected="false">API &amp; Math</button>
+      </nav>
+
+      <div class="topbar-right">
+        <span class="engine-pill" id="engineStatus"><span class="engine-dot"></span>Connecting…</span>
+        <button type="button" class="api-link" id="wasmBtn" style="display:none" title="Load real NumPy, SciPy &amp; scikit-learn inside your browser via Pyodide WebAssembly">Run Real Python</button>
+        <a class="api-link" id="docsLink" href="/docs" target="_blank" rel="noopener">/docs</a>
+        <button class="icon-btn" id="themeBtn" type="button" title="Toggle light/dark mode" aria-label="Toggle theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- VIEW 1: EXTRACTION STUDIO -->
+    <section class="view active" data-pane="studio">
+      <div class="studio-grid">
+        <!-- Left Full-Options Control Panel -->
+        <aside class="card">
+          <div class="card-head">
+            <div>
+              <h2>Pipeline Configuration</h2>
+              <p>All COALS &amp; NC-COALS parameters sent live to Python</p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Language">
+              <button type="button" class="active" data-lang="fr">French</button>
+              <button type="button" data-lang="ar">العربية</button>
+            </div>
+          </div>
+
+          <div class="section-label">Corpus Input</div>
+          <div class="upload-row">
+            <span style="font-size:0.74rem;color:var(--ink-muted)">Paste text or upload a <code>.txt</code> corpus</span>
+            <label class="upload-btn">
+              ↑ Upload .txt
+              <input type="file" id="corpusFile" accept=".txt,.md">
+            </label>
+          </div>
+          <textarea id="corpusText" class="textarea" spellcheck="false" placeholder="Paste Arabic or French text (one segment per line)…"></textarea>
+
+          <div class="section-label">Pipeline Stage Preset (Step 0a → 4b)</div>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="preset-btn" data-step="0a">0a Legacy</button>
+            <button type="button" class="preset-btn" data-step="1">1 Orthog.</button>
+            <button type="button" class="preset-btn" data-step="2">2 C+Aᵢⱼ</button>
+            <button type="button" class="preset-btn" data-step="3">3 +Gate</button>
+            <button type="button" class="preset-btn" data-step="4a">4a Phrase</button>
+            <button type="button" class="preset-btn active" data-step="4b">4b NC-COALS</button>
+          </div>
+
+          <div class="section-label">Preprocessing &amp; COALS Space</div>
+          <div class="grid-2">
+            <div>
+              <div class="field-label"><label for="modeSel">Preprocessing Mode</label></div>
+              <select id="modeSel" class="select">
+                <option value="P0">P0 · Tokenizer only</option>
+                <option value="P1" selected>P1 · Normalized</option>
+                <option value="P2">P2 · Stopword strip</option>
+                <option value="P5">P5 · Selective stops</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><label for="windowIn">Context Window (W)</label></div>
+              <select id="windowIn" class="select">
+                <option value="1">W = 1 (adjacent)</option>
+                <option value="2" selected>W = 2 (paper optimal)</option>
+                <option value="4">W = 4 (ramped 4,3,2,1)</option>
+                <option value="6">W = 6 (broad context)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:0.55rem">
+            <div>
+              <div class="field-label"><label for="vocabCapIn">Vocab Cap (V)</label></div>
+              <input id="vocabCapIn" class="input mono" type="number" min="50" max="15000" step="100" value="10000">
+            </div>
+            <div>
+              <div class="field-label"><label for="svdDimIn">SVD Dim (D)</label></div>
+              <input id="svdDimIn" class="input mono" type="number" min="2" max="200" step="1" value="50">
+            </div>
+            <div>
+              <div class="field-label"><label for="svdIterIn">SVD Iter</label></div>
+              <input id="svdIterIn" class="input mono" type="number" min="1" max="15" value="5">
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:0.55rem">
+            <div>
+              <div class="field-label"><label for="maxNgramIn">Max n-gram</label></div>
+              <input id="maxNgramIn" class="input mono" type="number" min="1" max="5" value="4">
+            </div>
+            <div>
+              <div class="field-label"><label for="minFreqIn">Min Freq</label></div>
+              <input id="minFreqIn" class="input mono" type="number" min="1" max="20" value="1">
+            </div>
+            <div>
+              <div class="field-label"><label for="topKIn">Top K</label></div>
+              <input id="topKIn" class="input mono" type="number" min="10" max="500" step="10" value="100">
+            </div>
+          </div>
+
+          <div class="section-label">NC-COALS Ranking Weights</div>
+          <div class="grid-2">
+            <div>
+              <div class="field-label"><label for="alphaIn">COALS Weight (α)</label><span class="val-chip" id="alphaVal">0.40</span></div>
+              <input id="alphaIn" class="range" type="range" min="0" max="1" step="0.05" value="0.40">
+            </div>
+            <div>
+              <div class="field-label"><label for="betaIn">Neg. Prototype (β)</label><span class="val-chip" id="betaVal">0.55</span></div>
+              <input id="betaIn" class="range" type="range" min="0" max="1.5" step="0.05" value="0.55">
+            </div>
+            <div>
+              <div class="field-label"><label for="gammaIn">Cohesion (γ)</label><span class="val-chip" id="gammaVal">0.35</span></div>
+              <input id="gammaIn" class="range" type="range" min="0" max="1.2" step="0.05" value="0.35">
+            </div>
+            <div>
+              <div class="field-label"><label for="gatePenIn">Gate Penalty</label><span class="val-chip" id="gatePenVal">0.15</span></div>
+              <input id="gatePenIn" class="range" type="range" min="0.05" max="1" step="0.05" value="0.15">
+            </div>
+          </div>
+
+          <div class="section-label">Enhancement Switches</div>
+          <div class="checks-grid">
+            <label class="check"><input type="checkbox" id="optUnif" checked> Unified AR (ة→ه, ئ/ؤ)</label>
+            <label class="check"><input type="checkbox" id="optContr" checked> Contrastive S⁺ − β·S⁻</label>
+            <label class="check"><input type="checkbox" id="optCoh" checked> Phrase cohesion Aᵢⱼ</label>
+            <label class="check"><input type="checkbox" id="optGate" checked> Morphosyntactic gate</label>
+            <label class="check"><input type="checkbox" id="optDual" checked> Dual-stream MWEs</label>
+            <label class="check"><input type="checkbox" id="optCVal" checked> Nested CValue_dual</label>
+          </div>
+
+          <div class="section-label">Domain Seed Sets (Comma-Separated)</div>
+          <div style="margin-bottom:0.45rem">
+            <div class="field-label"><label for="posSeedsIn">Positive Seeds (S⁺)</label></div>
+            <textarea id="posSeedsIn" class="input" rows="2" style="resize:vertical;line-height:1.45"></textarea>
+          </div>
+          <div>
+            <div class="field-label"><label for="negSeedsIn">Negative Metadata / Generic Seeds (S⁻)</label></div>
+            <textarea id="negSeedsIn" class="input" rows="2" style="resize:vertical;line-height:1.45"></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="runBtn">Run Python NC-COALS</button>
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">JSON</button>
+          </div>
+          <div class="status-bar" id="statusBar">Waiting for backend…</div>
+
+          <div class="notice">
+            <strong>Data Privacy:</strong> The private research dataset is <em>not</em> stored in this repo. Uploaded corpora and labels are processed strictly in memory and discarded after the request finishes.
+          </div>
+        </aside>
+
+        <!-- Right Output Workspace -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Extracted &amp; Ranked Terminology</h2>
+              <p>Real sparse <code>scipy.sparse</code> Pearson transform + <code>TruncatedSVD</code> computed server-side</p>
+            </div>
+            <input id="filterIn" class="input" style="max-width:230px" type="search" placeholder="Filter terms or gate reason…">
+          </div>
+
+          <div class="kpi-strip" id="kpiStrip"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:right">#</th>
+                  <th>Candidate Term</th>
+                  <th style="text-align:right">k</th>
+                  <th style="text-align:right">f_raw/cln</th>
+                  <th style="text-align:right">Sem.</th>
+                  <th style="text-align:right">Coh.</th>
+                  <th style="text-align:right">PhraseC</th>
+                  <th style="text-align:right">CVal</th>
+                  <th style="text-align:center">Gate</th>
+                  <th style="text-align:right">NC-COALS</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="canvas-box">
+            <div class="canvas-head">
+              <h3>2D TruncatedSVD Semantic Space</h3>
+              <div class="legend">
+                <span><i class="dot" style="background:var(--accent)"></i>S⁺ seeds</span>
+                <span><i class="dot" style="background:#5c6670"></i>S⁻ seeds</span>
+                <span><i class="dot" style="background:var(--clay)"></i>Domain terms</span>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="spaceCanvas"></canvas>
+              <div id="spaceTip" class="tip"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BILINGUAL ALIGNMENT STUDIO (T9) -->
+    <section class="view" data-pane="alignment">
+      <div class="studio-grid">
+        <!-- Left Controls -->
+        <aside class="card">
+          <div class="card-head">
+            <div>
+              <h2>Alignment Studio (T9)</h2>
+              <p>Cross-lingual Arabic ↔ French term retrieval &amp; similarity scoring</p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Alignment direction">
+              <button type="button" class="active" data-aln-dir="ar-fr">AR → FR</button>
+              <button type="button" data-aln-dir="fr-ar">FR → AR</button>
+            </div>
+          </div>
+
+          <div class="section-label">Model &amp; Retrieval Settings</div>
+          <div class="grid-2">
+            <div>
+              <div class="field-label"><label for="alnModelSel">Encoder Model</label></div>
+              <select id="alnModelSel" class="select">
+                <option value="minilm" selected>MiniLM-L12-v2</option>
+                <option value="mbert">mBERT (Mean Pool)</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><label for="alnTopKIn">Top-K Targets</label></div>
+              <select id="alnTopKIn" class="select">
+                <option value="1">Top 1</option>
+                <option value="3" selected>Top 3</option>
+                <option value="5">Top 5</option>
+                <option value="10">Top 10</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:0.55rem">
+            <div class="field-label"><label for="alnThrIn">Similarity Threshold (θ)</label><span class="val-chip" id="alnThrVal">0.50</span></div>
+            <input id="alnThrIn" class="range" type="range" min="0" max="0.95" step="0.05" value="0.50">
+          </div>
+
+          <div class="checks-grid" style="margin-top:0.5rem">
+            <label class="check"><input type="checkbox" id="alnMutualOnly"> Mutual 1:1 best match only</label>
+          </div>
+
+          <div class="section-label">Source Terms (one per line)</div>
+          <div class="upload-row">
+            <span style="font-size:0.72rem;color:var(--ink-muted)" id="alnSrcLabel">Arabic (AR)</span>
+            <button type="button" class="upload-btn" id="pullSrcBtn">↙ Pull from Extraction</button>
+          </div>
+          <textarea id="alnSrcTerms" class="textarea arabic" dir="rtl" style="min-height:125px" spellcheck="false"></textarea>
+
+          <div class="section-label">Target Terms (one per line)</div>
+          <div class="upload-row">
+            <span style="font-size:0.72rem;color:var(--ink-muted)" id="alnTgtLabel">French (FR)</span>
+            <button type="button" class="upload-btn" id="pullTgtBtn">↙ Pull from Extraction</button>
+          </div>
+          <textarea id="alnTgtTerms" class="textarea" dir="ltr" style="min-height:125px" spellcheck="false"></textarea>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="runAlignBtn">Run Alignment</button>
+            <button type="button" class="btn btn-secondary" id="loadMiniLmBtn">Load MiniLM (Neural)</button>
+            <button type="button" class="btn btn-secondary" id="alnExportCsvBtn">Export CSV</button>
+          </div>
+          <div class="status-bar" id="alnStatusBar">Ready · Instant preview mode active</div>
+
+          <div class="notice" id="alnModeNotice">
+            <strong>Dual-Mode Alignment:</strong> On GitHub Pages, click <strong>Load MiniLM (Neural)</strong> to download the real quantized <code>paraphrase-multilingual-MiniLM-L12-v2</code> model via Transformers.js right inside your browser (cached after first load). Locally with FastAPI, both MiniLM and mBERT run in Python.
+          </div>
+
+          <div class="section-label" style="margin-top:1rem">Evaluate Retrieval (Acc@K &amp; MRR)</div>
+          <textarea id="alnGoldInput" class="textarea" style="min-height:86px" placeholder="source,target (one pair per line)"></textarea>
+          <div class="btn-row" style="margin-top:0.5rem">
+            <button type="button" class="btn btn-secondary" id="runAlignEvalBtn">Evaluate Pairs</button>
+            <span class="status-bar" id="alnEvalMeta" style="margin-top:0"></span>
+          </div>
+        </aside>
+
+        <!-- Right Alignment Results & Heatmap -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Aligned Arabic ↔ French Terminologies</h2>
+              <p id="alnModelMeta">Waiting for alignment run</p>
+            </div>
+            <input id="alnFilterIn" class="input" style="max-width:220px" type="search" placeholder="Filter source or target…">
+          </div>
+
+          <div class="align-kpi-strip" id="alnKpiStrip"></div>
+
+          <div id="alnEvalStrip" style="display:none;margin-bottom:0.9rem"></div>
+
+          <div class="table-wrap" style="max-height:360px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source Term</th>
+                  <th style="text-align:right">Rank</th>
+                  <th>Target Candidate</th>
+                  <th style="text-align:right">Cosine</th>
+                  <th style="text-align:center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="alnResultsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="canvas-box">
+            <div class="canvas-head">
+              <h3>Cosine Similarity Matrix (Source × Target)</h3>
+              <div class="legend">
+                <span>Hover any cell for exact score · Top 20×20 displayed</span>
+              </div>
+            </div>
+            <div class="hm-wrap" id="alnHeatmap"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 3: COMPARE STEPS -->
+    <section class="view" data-pane="compare">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Side-by-Side Pipeline Stage Comparison</h2>
+            <p>Runs two configurations on the current corpus in Python via <code>POST /api/compare</code> and tracks rank movement (Δ)</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+            <select id="cmpStepA" class="select" style="width:140px">
+              <option value="0a" selected>0a Legacy</option>
+              <option value="1">1 Orthog.</option>
+              <option value="2">2 Contrast.+Aᵢⱼ</option>
+              <option value="3">3 +POS Gate</option>
+              <option value="4a">4a Phrase-COALS</option>
+              <option value="4b">4b NC-COALS</option>
+            </select>
+            <span style="color:var(--ink-muted);font-weight:700">vs.</span>
+            <select id="cmpStepB" class="select" style="width:140px">
+              <option value="0a">0a Legacy</option>
+              <option value="1">1 Orthog.</option>
+              <option value="2">2 Contrast.+Aᵢⱼ</option>
+              <option value="3">3 +POS Gate</option>
+              <option value="4a">4a Phrase-COALS</option>
+              <option value="4b" selected>4b NC-COALS</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="runCompareBtn">Compare Steps</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:560px">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:right">Rank B</th>
+                <th>Term (Top-25 in Step B)</th>
+                <th style="text-align:right">k</th>
+                <th style="text-align:right">Rank A</th>
+                <th style="text-align:right">Δ Shift</th>
+                <th style="text-align:center">Gate</th>
+                <th style="text-align:right">Score B</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody">
+              <tr><td colspan="7" style="text-align:center;padding:1.5rem;color:var(--ink-muted)">Click <strong>Compare Steps</strong> to run both stages on the active corpus.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PRIVATE LOCAL EVALUATION -->
+    <section class="view" data-pane="evaluate">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Private Candidate Pool Evaluation</h2>
+              <p>Paste <code>term,Y|N|U</code> lines (or upload a private CSV) to compute P@K, Recall@K, F1@K, nDCG@K in memory</p>
+            </div>
+            <label class="upload-btn">
+              ↑ Load CSV
+              <input type="file" id="goldFile" accept=".csv,.txt">
+            </label>
+          </div>
+          <textarea id="goldInput" class="textarea" style="min-height:240px" placeholder="patrimoine culturel,Y&#10;patrimoine culturel immatériel,Y&#10;portail,N&#10;catégorie,N"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="runEvalBtn">Evaluate Against Active Config</button>
+          </div>
+          <div class="notice">
+            Uses the exact same pooled recall &amp; nDCG definition as the study: <code>U</code> items are excluded, and pooled recall divides by all <code>Y</code> items (including unscorable OOV terms).
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Evaluation Results</h2>
+              <p id="evalPoolMeta">No evaluation run yet</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:1rem">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:right">K</th>
+                  <th style="text-align:right">Retrieved</th>
+                  <th style="text-align:right">TP</th>
+                  <th style="text-align:right">Precision</th>
+                  <th style="text-align:right">Pool Recall</th>
+                  <th style="text-align:right">Pool F1</th>
+                  <th style="text-align:right">nDCG</th>
+                </tr>
+              </thead>
+              <tbody id="evalMetricsBody">
+                <tr><td colspan="7" style="text-align:center;padding:1.2rem;color:var(--ink-muted)">Run an evaluation to view metrics.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="max-height:280px">
+            <table>
+              <thead>
+                <tr><th style="text-align:right">Rank</th><th>Term</th><th style="text-align:center">Label</th><th style="text-align:right">Score</th></tr>
+              </thead>
+              <tbody id="evalJudgedBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PAPER BENCHMARKS -->
+    <section class="view" data-pane="benchmarks">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>NC-COALS Step 0a → 4b Ablation (Table 13)</h2>
+              <p>Complete adjudicated Gold Standard (N_pos = 54 AR, 93 FR)</p>
+            </div>
+            <div class="segmented">
+              <button type="button" class="active" data-ab-lang="ar">Arabic</button>
+              <button type="button" data-ab-lang="fr">French</button>
+            </div>
+          </div>
+          <div class="bar-list" id="ablationList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Top-15 Transformation (Table 14)</h2>
+              <p>Legacy Standalone COALS (Step 0a) vs. Final NC-COALS (Step 4b)</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:540px">
+            <table>
+              <thead>
+                <tr><th style="text-align:right">#</th><th>AR Before (2/15 Y)</th><th>AR After (15/15 Y)</th><th>FR Before (8/15 Y)</th><th>FR After (15/15 Y)</th></tr>
+              </thead>
+              <tbody id="top15Body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>T7 Controlled Baselines (Table 11)</h2>
+                <p>Common scorable pool (N_pos = 35 AR, 92 FR)</p>
+              </div>
+              <div class="segmented">
+                <button type="button" class="active" data-t7-lang="fr">French</button>
+                <button type="button" data-t7-lang="ar">Arabic</button>
+              </div>
+            </div>
+            <div class="bar-list" id="t7List"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>T8 Bootstrap &amp; Permutation (Table 12)</h2>
+                <p>3,000 resamples · 95% CI · Holm step-down adjusted p</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Lang</th><th>Comparison</th><th style="text-align:right">ΔF1@50</th><th style="text-align:right">95% CI</th><th style="text-align:right">Holm p</th></tr></thead>
+                <tbody id="t8Body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>T9 Cross-Lingual Alignment (Table 15) &amp; Gold Pairs (Table 16)</h2>
+              <p>Bi-encoder Sentence-Transformer MiniLM vs. raw mBERT mean pooling</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:1rem">
+            <table>
+              <thead><tr><th>Query Set</th><th>Encoder</th><th style="text-align:right">Acc@1</th><th style="text-align:right">Acc@5</th><th style="text-align:right">Acc@10</th><th style="text-align:right">MRR</th><th>Note</th></tr></thead>
+              <tbody id="t9Body"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="text-align:right">Pair ID</th><th>Arabic Gold Term</th><th>French Equivalent</th><th>Type</th><th>Subdomain</th></tr></thead>
+              <tbody id="pairsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Test 2 Exploratory SVD Sensitivity (Silver Labels)</h2>
+              <p>P1 normalized · 2,500-word cap · W = 4 ramped window (NOT Gold Standard)</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Language</th><th style="text-align:right">Dim</th><th style="text-align:right">TP@50</th><th style="text-align:right">Precision@50</th><th style="text-align:right">Pool Recall@50</th><th style="text-align:right">Pooled F1@50</th><th style="text-align:right">nDCG@50</th></tr></thead>
+              <tbody id="test2Body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: API & EQUATIONS -->
+    <section class="view" data-pane="api">
+      <div class="stack">
+        <div class="three-col">
+          <div class="eq-card">
+            <h4>1. COALS Pearson Transform</h4>
+            <div class="eq-box">ρᵢⱼ = (T·mᵢⱼ − Rᵢ·Sⱼ) / √[Rᵢ(T−Rᵢ)·Sⱼ(T−Sⱼ)]<br>aᵢⱼ = √max(ρᵢⱼ, 0)</div>
+            <p>Symmetric window ω(δ) = W + 1 − δ. Positive clipping + sqrt compression.</p>
+          </div>
+          <div class="eq-card">
+            <h4>2. Contrastive Domain Score</h4>
+            <div class="eq-box">s_cCOALS(wᵢ) = eᵢ·c⁺ − β(eᵢ·c⁻)<br>β = 0.55 · E = L2Norm(U_D Σ_D)</div>
+            <p>Pulls terms toward S⁺ heritage seeds and away from S⁻ generic/metadata seeds.</p>
+          </div>
+          <div class="eq-card">
+            <h4>3. PhraseCOALS &amp; Cohesion</h4>
+            <div class="eq-box">Coh(p) = (1/(k−1)) Σ a_{wᵢ, wᵢ₊₁}<br>PhraseCOALS = mean(s) + γ·Coh(p), γ = 0.35</div>
+            <p>Rewards multiword expressions with strong adjacent correlation in matrix A.</p>
+          </div>
+          <div class="eq-card">
+            <h4>4. Dual-Stream CValue_dual</h4>
+            <div class="eq-box">f_dual(p) = max(f_raw(p), f_clean(p))<br>log₂(|p|+1)·(f_dual − mean f_dual(Tₚ))</div>
+            <p>Recovers stop-word-gapped MWEs while keeping original surface forms intact.</p>
+          </div>
+          <div class="eq-card">
+            <h4>5. Morphosyntactic Gate</h4>
+            <div class="eq-box">Gate_POS(p) ∈ {0.15, 1.0}<br>1.0 = valid nominal / NP · 0.15 = penalty</div>
+            <p>Suppresses Wikipedia metadata, definitional verbs, bare adjectives, and fragments.</p>
+          </div>
+          <div class="eq-card">
+            <h4>6. Final NC-COALS Fusion</h4>
+            <div class="eq-box">Score(p) = Gate_POS(p) × [α·RP(PhraseCOALS)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ (1−α)·RP(CValue_dual)], α = 0.40</div>
+            <p>Average-tie rank-percentile combination of semantic termhood and structural unithood.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>FastAPI Endpoints</h2>
+              <p>Interactive OpenAPI documentation is available at <a href="/docs" target="_blank" rel="noopener">/docs</a></p>
+            </div>
+          </div>
+          <pre class="code">GET  /api/health          # Python backend status &amp; NumPy/SciPy/sklearn versions
+GET  /api/presets         # Demo texts, paper S+/S- seeds, Step 0a-4b presets
+GET  /api/benchmarks      # Verified paper tables &amp; Test 2 sensitivity summary
+POST /api/extract         # Run full NC-COALS extraction on JSON body
+POST /api/extract/upload  # Upload a .txt corpus via multipart/form-data (in memory)
+POST /api/compare         # Compare two pipeline presets side by side with rank deltas
+POST /api/evaluate        # Evaluate active config against private Y/N/U candidate pool
+POST /api/export/csv      # Download ranked candidate table as UTF-8 BOM CSV
+POST /api/align           # Align source &amp; target terms (MiniLM or mBERT)
+POST /api/align/evaluate  # Evaluate retrieval (Acc@1/@5/@10 &amp; MRR) on gold pairs
+POST /api/align/export/csv # Download aligned bilingual pairs as UTF-8 BOM CSV</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>NC-COALS Platform · Setha Imene &amp; Aliane Hassina · CERIST, Algiers</span>
+    <span>Private corpora remain local · <a href="/docs" target="_blank" rel="noopener">OpenAPI Docs</a></span>
+  </footer>
+
+  <script src="./client_engine.js?v=3"></script>
+  <script src="./pyodide_bridge.js?v=3"></script>
+  <script src="./alignment_engine.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
+</body>
+</html>
