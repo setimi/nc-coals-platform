@@ -102,3 +102,57 @@ def test_step_presets_apply_cleanly():
     r0 = run_nc_coals(DEMO_TEXTS["ar"], c0)
     r4 = run_nc_coals(DEMO_TEXTS["ar"], c4)
     assert r0["candidates"][0]["term"] != r4["candidates"][0]["term"]
+
+
+def test_alignment_engine_math_and_evaluation():
+    import numpy as np
+    from backend.alignment_engine import compute_alignment, evaluate_alignment
+
+    table = {
+        "تراث": [1.0, 0.0, 0.0],
+        "patrimoine": [0.99, 0.1, 0.0],
+        "ثقافة": [0.0, 1.0, 0.0],
+        "culture": [0.05, 0.99, 0.0],
+        "ضوضاء": [0.0, 0.0, 1.0],
+    }
+
+    def fake_enc(texts):
+        return np.array([table[t] for t in texts], dtype=np.float32)
+
+    res = compute_alignment(
+        source_terms=["تراث", "ثقافة", "ضوضاء"],
+        target_terms=["patrimoine", "culture"],
+        top_k=2,
+        threshold=0.5,
+        custom_encoder=fake_enc,
+    )
+    assert res["stats"]["accepted_top1"] == 2
+    assert res["stats"]["null_top1"] == 1
+    assert res["alignments"][0]["best_target"] == "patrimoine"
+    assert res["alignments"][0]["best_status"] == "mutual"
+    assert res["alignments"][2]["best_target"] is None
+
+    ev = evaluate_alignment(
+        source_terms=["تراث", "ثقافة"],
+        target_terms=["patrimoine", "culture"],
+        gold_pairs=[
+            {"source": "تراث", "target": "patrimoine"},
+            {"source": "ثقافة", "target": "culture"},
+        ],
+        custom_encoder=fake_enc,
+    )
+    assert ev["metrics"]["acc_at_1"] == 100.0
+    assert ev["metrics"]["mrr"] == 1.0
+
+
+def test_align_endpoint_graceful_without_torch():
+    h = client.get("/api/health")
+    assert "neural" in h.json()
+    p = client.get("/api/presets")
+    assert "alignment_demo" in p.json()
+    r = client.post(
+        "/api/align",
+        json={"source_terms": ["تراث"], "target_terms": ["patrimoine"], "model": "minilm"},
+    )
+    # 503 if optional sentence-transformers isn't installed, 200 if it is
+    assert r.status_code in (200, 503)

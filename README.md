@@ -80,10 +80,15 @@ docker run --rm -p 8000:8000 nc-coals-platform
    - All 6 enhancement switches + editable positive (`S⁺`) & negative (`S⁻`) seed sets
    - Interactive **2D TruncatedSVD Semantic Space** canvas with collision-free labels & hover tooltips
    - **UTF-8 CSV** and **JSON** export
-2. **Compare Steps** — Run any two stages side-by-side (`0a` vs `4b`) in Python and inspect Top-25 rank shifts (`Δ`).
-3. **Evaluate Pool** — Paste or upload your own private `term,Y|N|U` reference pool to compute `Precision@K`, `Pool Recall@K`, `Pool F1@K`, and `nDCG@K` locally.
-4. **Paper Benchmarks** — Verified manuscript results (`Table 11`, `Table 12`, `Table 13`, `Table 14`, `Table 15`, `Table 16`) plus the clearly labeled Test 2 exploratory SVD sensitivity table.
-5. **API & Equations** — Exact formulas and REST endpoint reference.
+2. **Alignment Studio (T9)** — Cross-lingual **Arabic ↔ French** terminology alignment:
+   - Pull extracted terms straight from **Extraction Studio** or paste custom lists
+   - Live on GitHub Pages via **Transformers.js** (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`, quantized ONNX/WebAssembly) + instant preview mode
+   - Locally via Python FastAPI (`pip install -r requirements-neural.txt`) supporting both **`paraphrase-multilingual-MiniLM-L12-v2`** and **`bert-base-multilingual-cased`** (mean pooling)
+   - Similarity threshold (`θ`), Top-K retrieval, **Mutual 1:1** toggle, **Cosine Similarity Heatmap**, `Acc@1`/`@5`/`@10`/`MRR` evaluation, and CSV export
+3. **Compare Steps** — Run any two stages side-by-side (`0a` vs `4b`) in Python and inspect Top-25 rank shifts (`Δ`).
+4. **Evaluate Pool** — Paste or upload your own private `term,Y|N|U` reference pool to compute `Precision@K`, `Pool Recall@K`, `Pool F1@K`, and `nDCG@K` locally.
+5. **Paper Benchmarks** — Verified manuscript results (`Table 11`, `Table 12`, `Table 13`, `Table 14`, `Table 15`, `Table 16`) plus the clearly labeled Test 2 exploratory SVD sensitivity table.
+6. **API & Equations** — Exact formulas and REST endpoint reference.
 
 ---
 
@@ -91,14 +96,17 @@ docker run --rm -p 8000:8000 nc-coals-platform
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/health` | Backend status & NumPy/SciPy/scikit-learn versions |
-| `GET` | `/api/presets` | Demo texts, paper `S⁺`/`S⁻` seeds, Step `0a`–`4b` presets |
+| `GET` | `/api/health` | Backend status & NumPy/SciPy/scikit-learn/neural availability |
+| `GET` | `/api/presets` | Demo texts, paper `S⁺`/`S⁻` seeds, Step `0a`–`4b` presets, alignment demo |
 | `GET` | `/api/benchmarks` | Verified manuscript tables & Test 2 sensitivity summary |
 | `POST` | `/api/extract` | Run NC-COALS extraction on JSON text payload |
 | `POST` | `/api/extract/upload` | Upload `.txt` corpus via `multipart/form-data` |
 | `POST` | `/api/compare` | Side-by-side comparison of two pipeline presets |
 | `POST` | `/api/evaluate` | Evaluate active config against a private `Y/N/U` pool |
 | `POST` | `/api/export/csv` | Download ranked terminology as UTF-8 BOM CSV |
+| `POST` | `/api/align` | Align Arabic ↔ French terms (MiniLM or mBERT) |
+| `POST` | `/api/align/evaluate` | Evaluate retrieval (`Acc@1`/`@5`/`@10`, `MRR`) on gold pairs |
+| `POST` | `/api/align/export/csv` | Download aligned bilingual pairs as UTF-8 BOM CSV |
 
 ---
 

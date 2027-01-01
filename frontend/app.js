@@ -13,6 +13,10 @@
     benchmarks: null,
     lastResult: null,
     lastPlot: [],
+    extractedByLang: { ar: [], fr: [] },
+    alignDir: 'ar-fr',
+    lastAlignment: null,
+    neuralAvail: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -23,6 +27,7 @@
     document.documentElement.setAttribute('data-theme', t);
     localStorage.setItem('nc_platform_theme', t);
     if (state.lastPlot.length) requestAnimationFrame(() => drawSpace(state.lastPlot));
+    if (state.lastAlignment && state.lastAlignment.heatmap) requestAnimationFrame(() => renderHeatmap(state.lastAlignment.heatmap));
   };
   applyTheme(localStorage.getItem('nc_platform_theme') || 'light');
   $('themeBtn').addEventListener('click', () => {
@@ -158,6 +163,10 @@
   function renderExtractionResult(data, sourceLabel) {
     state.lastResult = data;
     state.lastPlot = data.plot_points || [];
+    state.extractedByLang[state.lang] = (data.candidates || [])
+      .filter((c) => c.gate >= 1)
+      .slice(0, 20)
+      .map((c) => c.term);
     const s = data.stats;
     $('statusBar').textContent = `${sourceLabel} · ${data.all_scored_count} candidates · ${s.svd_dim}D SVD · ${s.runtime_ms} ms`;
 
@@ -568,6 +577,251 @@
     `).join('');
   }
 
+  /* ---------- Alignment Studio Controller (T9) ---------- */
+  const parseLines = (v) => String(v || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+  function heatmapColor(val) {
+    const v = Math.max(0, Math.min(1, val));
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (dark) {
+      const r = Math.round(36 + v * 175);
+      const g = Math.round(28 + v * 75);
+      const b = Math.round(30 + v * 90);
+      return { bg: `rgb(${r},${g},${b})`, fg: v > 0.55 ? '#1A1012' : '#E9DFDA' };
+    }
+    const r = Math.round(246 - v * 108);
+    const g = Math.round(238 - v * 169);
+    const b = Math.round(234 - v * 152);
+    return { bg: `rgb(${r},${g},${b})`, fg: v > 0.55 ? '#FFFFFF' : '#2C2222' };
+  }
+
+  function renderAlignmentTable() {
+    if (!state.lastAlignment) return;
+    const q = ($('alnFilterIn').value || '').trim().toLowerCase();
+    const isArSrc = state.alignDir === 'ar-fr';
+    const srcAttr = isArSrc ? ' dir="rtl" class="arabic"' : '';
+    const tgtAttr = isArSrc ? '' : ' dir="rtl" class="arabic"';
+    const rows = (state.lastAlignment.flat_pairs || []).filter((p) =>
+      !q || p.source.toLowerCase().includes(q) || p.target.toLowerCase().includes(q) || p.status.includes(q)
+    );
+    const badgeFor = (st) => {
+      if (st === 'mutual') return '<span class="badge b-ok">Mutual 1:1</span>';
+      if (st === 'aligned') return '<span class="badge b-accent">Aligned</span>';
+      if (st === 'non_mutual') return '<span class="badge b-amber">Non-1:1</span>';
+      return '<span class="badge b-pen">Null (&lt;θ)</span>';
+    };
+    $('alnResultsBody').innerHTML = rows.map((p) => {
+      const pct = Math.max(0, Math.min(100, p.similarity * 100));
+      return `<tr>
+        <td${srcAttr} style="font-weight:600">${esc(p.source)}</td>
+        <td class="num">${p.rank}</td>
+        <td${tgtAttr}>${esc(p.target)}</td>
+        <td class="num"><div class="score-cell"><div class="score-track"><div class="score-fill" style="width:${pct.toFixed(1)}%"></div></div><span>${p.similarity.toFixed(4)}</span></div></td>
+        <td style="text-align:center">${badgeFor(p.status)}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" style="text-align:center;padding:1.2rem;color:var(--ink-muted)">No matching aligned pairs.</td></tr>';
+  }
+
+  function renderHeatmap(hm) {
+    const el = $('alnHeatmap');
+    if (!hm || !hm.source_labels || !hm.source_labels.length) { el.innerHTML = ''; return; }
+    const isArSrc = state.alignDir === 'ar-fr';
+    const srcCls = isArSrc ? ' class="arabic" dir="rtl"' : '';
+    const headCols = hm.target_labels.map((t) => `<th class="hm-col-head" title="${esc(t)}">${esc(t.length > 22 ? t.slice(0, 21) + '…' : t)}</th>`).join('');
+    const bodyRows = hm.source_labels.map((s, i) => {
+      const cells = hm.values[i].map((v, j) => {
+        const { bg, fg } = heatmapColor(v);
+        return `<td class="hm-cell" style="background:${bg};color:${fg}" title="${esc(s)} ↔ ${esc(hm.target_labels[j])} : ${v.toFixed(4)}">${v.toFixed(2)}</td>`;
+      }).join('');
+      return `<tr><th${srcCls} style="text-align:${isArSrc ? 'right' : 'left'}" title="${esc(s)}">${esc(s.length > 24 ? s.slice(0, 23) + '…' : s)}</th>${cells}</tr>`;
+    }).join('');
+    el.innerHTML = `<table class="hm-table"><thead><tr><th></th>${headCols}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+  }
+
+  async function runAlignment() {
+    const btn = $('runAlignBtn');
+    const source_terms = parseLines($('alnSrcTerms').value);
+    const target_terms = parseLines($('alnTgtTerms').value);
+    if (!source_terms.length || !target_terms.length) {
+      $('alnStatusBar').textContent = 'Enter at least one source term and one target term.';
+      return;
+    }
+    const payload = {
+      source_terms,
+      target_terms,
+      model: $('alnModelSel').value,
+      top_k: parseInt($('alnTopKIn').value, 10),
+      threshold: parseFloat($('alnThrIn').value),
+      mutual_only: $('alnMutualOnly').checked,
+    };
+    btn.disabled = true;
+    $('alnStatusBar').textContent = 'Computing cross-lingual alignment…';
+    try {
+      let data;
+      const canUseApi = state.engine === 'fastapi' && state.neuralAvail;
+      if (canUseApi) {
+        const res = await fetch('./api/align', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      } else {
+        data = await window.NCCoalsAlign.align({
+          ...payload,
+          useNeural: window.NCCoalsAlign.isNeuralReady(),
+        });
+      }
+      state.lastAlignment = data;
+      const s = data.stats;
+      $('alnModelMeta').textContent = `${data.model_id} · ${data.embedding_dim}D embeddings · ${s.runtime_ms} ms`;
+      $('alnStatusBar').textContent = `${data.model} · ${s.source_count}×${s.target_count} matrix · ${s.accepted_top1} aligned / ${s.null_top1} null`;
+      $('alnKpiStrip').innerHTML = `
+        <div class="kpi"><span>Aligned Top-1</span><strong>${s.accepted_top1} / ${s.source_count}</strong></div>
+        <div class="kpi"><span>Null (&lt;θ)</span><strong>${s.null_top1}</strong></div>
+        <div class="kpi"><span>Mean Top-1 Cos</span><strong>${s.mean_top1_similarity.toFixed(4)}</strong></div>
+        <div class="kpi"><span>Embed Dim</span><strong>${data.embedding_dim}D</strong></div>
+      `;
+      renderAlignmentTable();
+      renderHeatmap(data.heatmap);
+    } catch (err) {
+      $('alnStatusBar').textContent = `Alignment error: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function applyAlignDirection(dir) {
+    state.alignDir = dir;
+    document.querySelectorAll('[data-aln-dir]').forEach((b) => b.classList.toggle('active', b.dataset.alnDir === dir));
+    const isArSrc = dir === 'ar-fr';
+    $('alnSrcLabel').textContent = isArSrc ? 'Arabic (AR)' : 'French (FR)';
+    $('alnTgtLabel').textContent = isArSrc ? 'French (FR)' : 'Arabic (AR)';
+    $('alnSrcTerms').classList.toggle('arabic', isArSrc);
+    $('alnSrcTerms').dir = isArSrc ? 'rtl' : 'ltr';
+    $('alnTgtTerms').classList.toggle('arabic', !isArSrc);
+    $('alnTgtTerms').dir = isArSrc ? 'ltr' : 'rtl';
+    if (state.presets && state.presets.alignment_demo) {
+      const ad = state.presets.alignment_demo;
+      $('alnSrcTerms').value = (isArSrc ? ad.ar : ad.fr).join('\n');
+      $('alnTgtTerms').value = (isArSrc ? ad.fr : ad.ar).join('\n');
+      $('alnGoldInput').value = ad.gold_pairs.map((p) => isArSrc ? `${p.source},${p.target}` : `${p.target},${p.source}`).join('\n');
+    }
+    runAlignment();
+  }
+
+  function initAlignmentStudio() {
+    $('alnThrIn').addEventListener('input', () => {
+      $('alnThrVal').textContent = Number($('alnThrIn').value).toFixed(2);
+    });
+    document.querySelectorAll('[data-aln-dir]').forEach((b) => b.addEventListener('click', () => applyAlignDirection(b.dataset.alnDir)));
+    $('runAlignBtn').addEventListener('click', runAlignment);
+    $('alnFilterIn').addEventListener('input', renderAlignmentTable);
+    $('alnTopKIn').addEventListener('change', runAlignment);
+    $('alnThrIn').addEventListener('change', runAlignment);
+    $('alnMutualOnly').addEventListener('change', runAlignment);
+
+    $('pullSrcBtn').addEventListener('click', () => {
+      const lang = state.alignDir === 'ar-fr' ? 'ar' : 'fr';
+      const list = state.extractedByLang[lang];
+      if (!list || !list.length) {
+        $('alnStatusBar').textContent = `Run Extraction Studio in ${lang.toUpperCase()} first to pull live terms.`;
+        return;
+      }
+      $('alnSrcTerms').value = list.join('\n');
+      runAlignment();
+    });
+    $('pullTgtBtn').addEventListener('click', () => {
+      const lang = state.alignDir === 'ar-fr' ? 'fr' : 'ar';
+      const list = state.extractedByLang[lang];
+      if (!list || !list.length) {
+        $('alnStatusBar').textContent = `Run Extraction Studio in ${lang.toUpperCase()} first to pull live terms.`;
+        return;
+      }
+      $('alnTgtTerms').value = list.join('\n');
+      runAlignment();
+    });
+
+    $('loadMiniLmBtn').addEventListener('click', async () => {
+      const btn = $('loadMiniLmBtn');
+      btn.disabled = true;
+      try {
+        await window.NCCoalsAlign.loadMiniLM((msg) => {
+          btn.textContent = msg;
+          $('alnStatusBar').textContent = msg;
+        });
+        btn.textContent = 'MiniLM Loaded ✓';
+        $('alnModeNotice').innerHTML = '<strong>Real Neural Alignment Active:</strong> Running quantized <code>Xenova/paraphrase-multilingual-MiniLM-L12-v2</code> (384D) locally in your browser via Transformers.js ONNX/WebAssembly.';
+        runAlignment();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Load MiniLM (Neural)';
+        $('alnStatusBar').textContent = `Could not load MiniLM: ${err.message}`;
+      }
+    });
+
+    $('alnExportCsvBtn').addEventListener('click', () => {
+      if (!state.lastAlignment) return;
+      const csv = window.NCCoalsAlign.toCsv(state.lastAlignment);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nc-coals-alignment-${state.alignDir}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $('runAlignEvalBtn').addEventListener('click', async () => {
+      const goldPairs = parseLines($('alnGoldInput').value).map((line) => {
+        const parts = line.split(/[,;\t]/);
+        return parts.length >= 2 ? { source: parts[0].trim(), target: parts.slice(1).join(',').trim() } : null;
+      }).filter(Boolean);
+      if (!goldPairs.length) {
+        $('alnEvalMeta').textContent = 'Provide at least one "source,target" line.';
+        return;
+      }
+      const opts = {
+        source_terms: parseLines($('alnSrcTerms').value),
+        target_terms: parseLines($('alnTgtTerms').value),
+        model: $('alnModelSel').value,
+        top_k: parseInt($('alnTopKIn').value, 10),
+        threshold: 0,
+        mutual_only: false,
+        useNeural: window.NCCoalsAlign.isNeuralReady(),
+      };
+      try {
+        let res;
+        if (state.engine === 'fastapi' && state.neuralAvail) {
+          const r = await fetch('./api/align/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...opts, gold_pairs: goldPairs }),
+          });
+          res = await r.json();
+          if (!r.ok) throw new Error(res.detail || `HTTP ${r.status}`);
+        } else {
+          res = await window.NCCoalsAlign.evaluate(opts, goldPairs);
+        }
+        const m = res.metrics;
+        $('alnEvalMeta').textContent = `Evaluated Q=${res.queries_evaluated} (${res.model})`;
+        $('alnEvalStrip').style.display = 'block';
+        $('alnEvalStrip').innerHTML = `
+          <div class="align-kpi-strip" style="margin-bottom:0">
+            <div class="kpi"><span>Acc@1</span><strong>${m.acc_at_1.toFixed(2)}%</strong></div>
+            <div class="kpi"><span>Acc@5</span><strong>${m.acc_at_5.toFixed(2)}%</strong></div>
+            <div class="kpi"><span>Acc@10</span><strong>${m.acc_at_10.toFixed(2)}%</strong></div>
+            <div class="kpi"><span>MRR</span><strong style="color:var(--accent)">${m.mrr.toFixed(4)}</strong></div>
+          </div>`;
+      } catch (err) {
+        $('alnEvalMeta').textContent = `Eval error: ${err.message}`;
+      }
+    });
+
+    applyAlignDirection('ar-fr');
+  }
+
   /* ---------- Pyodide One-Click Loader ---------- */
   $('wasmBtn').addEventListener('click', async () => {
     const btn = $('wasmBtn');
@@ -602,17 +856,19 @@
         state.presets = await pRes.json();
         state.benchmarks = await bRes.json();
         state.engine = 'fastapi';
+        state.neuralAvail = Boolean(health.neural && health.neural.sentence_transformers);
         $('engineStatus').innerHTML = `<span class="engine-dot"></span>Python Ready`;
         $('engineStatus').title = `FastAPI · NumPy ${health.versions.numpy} · SciPy ${health.versions.scipy} · sklearn ${health.versions.sklearn}`;
         renderBenchmarks(state.benchmarks);
         setLanguage('fr', true);
+        initAlignmentStudio();
         return;
       }
     } catch (_) {
       // Static hosting (GitHub Pages) — fall through cleanly
     }
 
-    // 2. GitHub Pages Static Mode (instant JS engine + optional Pyodide Real Python)
+    // 2. GitHub Pages Static Mode (instant JS engine + optional Pyodide & Transformers.js MiniLM)
     try {
       const res = await fetch('./static_data.json');
       const staticData = await res.json();
@@ -622,9 +878,10 @@
       $('docsLink').style.display = 'none';
       $('wasmBtn').style.display = 'inline-flex';
       $('engineStatus').innerHTML = `<span class="engine-dot"></span>Live Demo`;
-      $('engineStatus').title = 'Instant client-side engine active — click "Run Real Python" to execute real NumPy/SciPy/sklearn via Pyodide WASM.';
+      $('engineStatus').title = 'Instant client-side engine active — click "Run Real Python" for Pyodide WASM or "Load MiniLM" in Alignment Studio.';
       renderBenchmarks(state.benchmarks);
       setLanguage('fr', true);
+      initAlignmentStudio();
     } catch (err) {
       $('engineStatus').classList.add('offline');
       $('engineStatus').innerHTML = `<span class="engine-dot"></span>Load Error`;

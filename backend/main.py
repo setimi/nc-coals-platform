@@ -16,6 +16,12 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .alignment_engine import (
+    MODEL_IDS,
+    check_neural_availability,
+    compute_alignment,
+    evaluate_alignment,
+)
 from .benchmarks import PAPER_BENCHMARKS
 from .coals_engine import (
     NCCoalsConfig,
@@ -23,7 +29,7 @@ from .coals_engine import (
     evaluate_candidates,
     run_nc_coals,
 )
-from .demo_data import DEMO_TEXTS, PAPER_SEEDS, STEP_PRESETS
+from .demo_data import DEMO_ALIGNMENT_TERMS, DEMO_TEXTS, PAPER_SEEDS, STEP_PRESETS
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -127,6 +133,7 @@ def health() -> Dict[str, object]:
             "scipy": scipy.__version__,
             "sklearn": sklearn.__version__,
         },
+        "neural": check_neural_availability(),
         "privacy": "in-memory only; no uploaded corpora or labels are persisted",
     }
 
@@ -137,6 +144,8 @@ def presets() -> Dict[str, object]:
         "demo_texts": DEMO_TEXTS,
         "seeds": PAPER_SEEDS,
         "steps": STEP_PRESETS,
+        "alignment_demo": DEMO_ALIGNMENT_TERMS,
+        "alignment_models": MODEL_IDS,
         "optimal_params": PAPER_BENCHMARKS["meta"]["optimal_params"],
     }
 
@@ -291,6 +300,86 @@ def export_csv(req: ExtractRequest) -> StreamingResponse:
         iter([buf.getvalue()]),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+class AlignRequest(BaseModel):
+    source_terms: List[str] = Field(..., min_length=1)
+    target_terms: List[str] = Field(..., min_length=1)
+    model: str = Field("minilm", pattern="^(minilm|mbert)$")
+    top_k: int = Field(3, ge=1, le=20)
+    threshold: float = Field(0.0, ge=0.0, le=1.0)
+    mutual_only: bool = False
+
+
+class AlignGoldPair(BaseModel):
+    source: str
+    target: str
+
+
+class AlignEvaluateRequest(AlignRequest):
+    gold_pairs: List[AlignGoldPair]
+
+
+@app.post("/api/align")
+def align_terms(req: AlignRequest) -> Dict[str, object]:
+    try:
+        return compute_alignment(
+            source_terms=req.source_terms,
+            target_terms=req.target_terms,
+            model_key=req.model,
+            top_k=req.top_k,
+            threshold=req.threshold,
+            mutual_only=req.mutual_only,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/align/evaluate")
+def align_evaluate(req: AlignEvaluateRequest) -> Dict[str, object]:
+    try:
+        return evaluate_alignment(
+            source_terms=req.source_terms,
+            target_terms=req.target_terms,
+            gold_pairs=[p.model_dump() for p in req.gold_pairs],
+            model_key=req.model,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/align/export/csv")
+def align_export_csv(req: AlignRequest) -> StreamingResponse:
+    try:
+        res = compute_alignment(
+            source_terms=req.source_terms,
+            target_terms=req.target_terms,
+            model_key=req.model,
+            top_k=req.top_k,
+            threshold=req.threshold,
+            mutual_only=req.mutual_only,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf)
+    writer.writerow(["source_term", "rank", "target_term", "cosine_similarity", "mutual_1to1", "status", "model"])
+    for p in res["flat_pairs"]:  # type: ignore[attr-defined]
+        writer.writerow([p["source"], p["rank"], p["target"], p["similarity"], p["mutual"], p["status"], res["model"]])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="nc-coals-alignment-{req.model}.csv"'},
     )
 
 

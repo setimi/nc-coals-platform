@@ -1,0 +1,8 @@
+"""Optional neural dependencies for local PyTorch cross-lingual alignment (T9).
+
+Install on top of requirements.txt to enable real MiniLM and mBERT inference:
+    pip install -r requirements-neural.txt
+"""
+torch>=2.1.0
+transformers>=4.38.0
+sentence-transformers>=2.6.0

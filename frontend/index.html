@@ -22,11 +22,12 @@
       </div>
 
       <nav class="nav-pills" role="tablist" aria-label="Platform views">
-        <button class="nav-pill active" data-view="studio" role="tab" aria-selected="true">Extraction Studio</button>
-        <button class="nav-pill" data-view="compare" role="tab" aria-selected="false">Compare Steps</button>
-        <button class="nav-pill" data-view="evaluate" role="tab" aria-selected="false">Evaluate Pool</button>
-        <button class="nav-pill" data-view="benchmarks" role="tab" aria-selected="false">Paper Benchmarks</button>
-        <button class="nav-pill" data-view="api" role="tab" aria-selected="false">API &amp; Equations</button>
+        <button class="nav-pill active" data-view="studio" role="tab" aria-selected="true">Extraction</button>
+        <button class="nav-pill" data-view="alignment" role="tab" aria-selected="false">Alignment</button>
+        <button class="nav-pill" data-view="compare" role="tab" aria-selected="false">Compare</button>
+        <button class="nav-pill" data-view="evaluate" role="tab" aria-selected="false">Evaluate</button>
+        <button class="nav-pill" data-view="benchmarks" role="tab" aria-selected="false">Benchmarks</button>
+        <button class="nav-pill" data-view="api" role="tab" aria-selected="false">API &amp; Math</button>
       </nav>
 
       <div class="topbar-right">
@@ -229,7 +230,127 @@
       </div>
     </section>
 
-    <!-- VIEW 2: COMPARE STEPS -->
+    <!-- VIEW 2: BILINGUAL ALIGNMENT STUDIO (T9) -->
+    <section class="view" data-pane="alignment">
+      <div class="studio-grid">
+        <!-- Left Controls -->
+        <aside class="card">
+          <div class="card-head">
+            <div>
+              <h2>Alignment Studio (T9)</h2>
+              <p>Cross-lingual Arabic ↔ French term retrieval &amp; similarity scoring</p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Alignment direction">
+              <button type="button" class="active" data-aln-dir="ar-fr">AR → FR</button>
+              <button type="button" data-aln-dir="fr-ar">FR → AR</button>
+            </div>
+          </div>
+
+          <div class="section-label">Model &amp; Retrieval Settings</div>
+          <div class="grid-2">
+            <div>
+              <div class="field-label"><label for="alnModelSel">Encoder Model</label></div>
+              <select id="alnModelSel" class="select">
+                <option value="minilm" selected>MiniLM-L12-v2 (Bi-Enc.)</option>
+                <option value="mbert">mBERT (Mean Pool · API)</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><label for="alnTopKIn">Top-K Targets</label></div>
+              <select id="alnTopKIn" class="select">
+                <option value="1">Top 1</option>
+                <option value="3" selected>Top 3</option>
+                <option value="5">Top 5</option>
+                <option value="10">Top 10</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:0.55rem">
+            <div class="field-label"><label for="alnThrIn">Similarity Threshold (θ)</label><span class="val-chip" id="alnThrVal">0.50</span></div>
+            <input id="alnThrIn" class="range" type="range" min="0" max="0.95" step="0.05" value="0.50">
+          </div>
+
+          <div class="checks-grid" style="margin-top:0.5rem">
+            <label class="check"><input type="checkbox" id="alnMutualOnly"> Mutual 1:1 best match only</label>
+          </div>
+
+          <div class="section-label">Source Terms (one per line)</div>
+          <div class="upload-row">
+            <span style="font-size:0.72rem;color:var(--ink-muted)" id="alnSrcLabel">Arabic (AR)</span>
+            <button type="button" class="upload-btn" id="pullSrcBtn">↙ Pull from Extraction</button>
+          </div>
+          <textarea id="alnSrcTerms" class="textarea arabic" dir="rtl" style="min-height:125px" spellcheck="false"></textarea>
+
+          <div class="section-label">Target Terms (one per line)</div>
+          <div class="upload-row">
+            <span style="font-size:0.72rem;color:var(--ink-muted)" id="alnTgtLabel">French (FR)</span>
+            <button type="button" class="upload-btn" id="pullTgtBtn">↙ Pull from Extraction</button>
+          </div>
+          <textarea id="alnTgtTerms" class="textarea" dir="ltr" style="min-height:125px" spellcheck="false"></textarea>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="runAlignBtn">Run Alignment</button>
+            <button type="button" class="btn btn-secondary" id="loadMiniLmBtn">Load MiniLM (Neural)</button>
+            <button type="button" class="btn btn-secondary" id="alnExportCsvBtn">Export CSV</button>
+          </div>
+          <div class="status-bar" id="alnStatusBar">Ready · Instant preview mode active</div>
+
+          <div class="notice" id="alnModeNotice">
+            <strong>Dual-Mode Alignment:</strong> On GitHub Pages, click <strong>Load MiniLM (Neural)</strong> to download the real quantized <code>paraphrase-multilingual-MiniLM-L12-v2</code> model via Transformers.js right inside your browser (cached after first load). Locally with FastAPI, both MiniLM and mBERT run in Python.
+          </div>
+
+          <div class="section-label" style="margin-top:1rem">Evaluate Retrieval (Acc@K &amp; MRR)</div>
+          <textarea id="alnGoldInput" class="textarea" style="min-height:86px" placeholder="source,target (one pair per line)"></textarea>
+          <div class="btn-row" style="margin-top:0.5rem">
+            <button type="button" class="btn btn-secondary" id="runAlignEvalBtn">Evaluate Pairs</button>
+            <span class="status-bar" id="alnEvalMeta" style="margin-top:0"></span>
+          </div>
+        </aside>
+
+        <!-- Right Alignment Results & Heatmap -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Aligned Arabic ↔ French Terminologies</h2>
+              <p id="alnModelMeta">Waiting for alignment run</p>
+            </div>
+            <input id="alnFilterIn" class="input" style="max-width:220px" type="search" placeholder="Filter source or target…">
+          </div>
+
+          <div class="align-kpi-strip" id="alnKpiStrip"></div>
+
+          <div id="alnEvalStrip" style="display:none;margin-bottom:0.9rem"></div>
+
+          <div class="table-wrap" style="max-height:360px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source Term</th>
+                  <th style="text-align:right">Rank</th>
+                  <th>Target Candidate</th>
+                  <th style="text-align:right">Cosine</th>
+                  <th style="text-align:center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="alnResultsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="canvas-box">
+            <div class="canvas-head">
+              <h3>Cosine Similarity Matrix (Source × Target)</h3>
+              <div class="legend">
+                <span>Hover any cell for exact score · Top 20×20 displayed</span>
+              </div>
+            </div>
+            <div class="hm-wrap" id="alnHeatmap"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 3: COMPARE STEPS -->
     <section class="view" data-pane="compare">
       <div class="card">
         <div class="card-head">
@@ -493,7 +614,10 @@ POST /api/extract         # Run full NC-COALS extraction on JSON body
 POST /api/extract/upload  # Upload a .txt corpus via multipart/form-data (in memory)
 POST /api/compare         # Compare two pipeline presets side by side with rank deltas
 POST /api/evaluate        # Evaluate active config against private Y/N/U candidate pool
-POST /api/export/csv      # Download ranked candidate table as UTF-8 BOM CSV</pre>
+POST /api/export/csv      # Download ranked candidate table as UTF-8 BOM CSV
+POST /api/align           # Align source &amp; target terms (MiniLM or mBERT)
+POST /api/align/evaluate  # Evaluate retrieval (Acc@1/@5/@10 &amp; MRR) on gold pairs
+POST /api/align/export/csv # Download aligned bilingual pairs as UTF-8 BOM CSV</pre>
         </div>
       </div>
     </section>
@@ -506,6 +630,7 @@ POST /api/export/csv      # Download ranked candidate table as UTF-8 BOM CSV</pr
 
   <script src="./client_engine.js"></script>
   <script src="./pyodide_bridge.js"></script>
+  <script src="./alignment_engine.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
