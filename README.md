@@ -1,8 +1,16 @@
 # NC-COALS Platform
 
+[![CI](https://github.com/setimi/nc-coals-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/setimi/nc-coals-platform/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-8A4552)](https://setimi.github.io/nc-coals-platform/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-B3746A)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](requirements.txt)
+[![CITATION.cff](https://img.shields.io/badge/Cite-CITATION.cff-9E6E47)](CITATION.cff)
+
 **Live GitHub Pages Demo:** **https://setimi.github.io/nc-coals-platform/** *(runs instantly in your browser, with a one-click **"Run Real Python"** button powered by Pyodide WebAssembly — `NumPy` + `SciPy` + `scikit-learn` — plus full local FastAPI backend support!)*
 
 **Full-stack Arabic–French Bilingual Terminology Extraction Platform** implementing **Nested Contrastive Phrase-COALS (NC-COALS)** with a **Python FastAPI backend** (`NumPy` + `SciPy` sparse matrices + `scikit-learn` `TruncatedSVD`) and a clean, full-options web interface.
+
+This repository is the **canonical source of truth** for the NC-COALS engine, API, evaluation scripts, and manuscript benchmarks linked from [setimi.github.io](https://setimi.github.io/#nccoals).
 
 Based on:
 > **Setha Imene & Aliane Hassina** (CERIST, Algiers, Algeria)  
@@ -109,6 +117,24 @@ docker run --rm -p 8000:8000 nc-coals-platform
 | `POST` | `/api/align/export/csv` | Download aligned bilingual pairs as UTF-8 BOM CSV |
 
 ---
+
+## Screenshots
+
+| Extraction Studio (French · Step 4b) | Alignment Studio (T9 · MiniLM / mBERT) |
+| :---: | :---: |
+| ![Extraction Studio](docs/screenshots/extraction-studio.png) | ![Alignment Studio](docs/screenshots/alignment-studio.png) |
+
+| Arabic RTL Extraction Studio | Paper Benchmarks Suite (T11–T16) |
+| :---: | :---: |
+| ![Arabic RTL Extraction](docs/screenshots/extraction-arabic-rtl.png) | ![Benchmarks View](docs/screenshots/benchmarks-view.png) |
+
+---
+
+## Academic Citability & Deployment Mirrors
+
+- **Automatic GitHub Citation:** A [`CITATION.cff`](CITATION.cff) file is included so GitHub renders a one-click **"Cite this repository"** button (BibTeX & APA).
+- **Zenodo Software DOI (Recommended for `v1.0.0`):** Enable the repository in [Zenodo → GitHub](https://zenodo.org/account/settings/github/) before cutting the `v1.0.0` release to mint a permanent citable DOI.
+- **Hugging Face Docker Space:** Because this repo includes a ready-to-run [`Dockerfile`](Dockerfile), you can mirror it directly to a Hugging Face Space (`sdk: docker`, port `8000`) to widen discovery across the NLP community.
 
 ## Citation
 
